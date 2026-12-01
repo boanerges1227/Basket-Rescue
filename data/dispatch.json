@@ -1,0 +1,33 @@
+{
+  "orderId": "BR-DEMO-001",
+  "webConfirmationMinute": 10,
+  "webDispatchMinute": 105,
+  "orderRoutes": {
+    "BR-WEB-001": {"fromWarehouse":"BR-WH-B-TEST","inventory":"BR-WH-B-TEST-CHOCOLATE"},
+    "BR-LOT-001": {
+      "fromWarehouse":"BR-LOT-WH-B","toWarehouse":"BR-LOT-WH-A","inventory":"BR-LOT-B-PART004",
+      "component":"BR-LOT-PART004","clock":"2026-12-11 14:00 Asia/Shanghai","packingDate":"2026-12-11",
+      "scenarios":[
+        {"id":"partial","onHand":25,"reserved":0,"transitMinutes":60},
+        {"id":"on-time","onHand":40,"reserved":0,"transitMinutes":60},
+        {"id":"late","onHand":40,"reserved":0,"transitMinutes":100}
+      ]
+    }
+  },
+  "component": "BR-CHOCOLATE",
+  "fromWarehouse": "BR-WH-B",
+  "toWarehouse": "BR-WH-A",
+  "clock": "2026-12-18 14:00 Asia/Shanghai",
+  "carrierCutoffMinutes": 120,
+  "deliveryDueMinutes": 240,
+  "lastMileMinutes": 120,
+  "assemblyMinutes": 30,
+  "supplierQuantity": 40,
+  "supplierArrivalMinutes": 180,
+  "transferFeeCNY": 80,
+  "scenarios": [
+    {"id":"partial","onHand":45,"reserved":20,"transitMinutes":60},
+    {"id":"on-time","onHand":60,"reserved":20,"transitMinutes":60},
+    {"id":"late","onHand":60,"reserved":20,"transitMinutes":100}
+  ]
+}

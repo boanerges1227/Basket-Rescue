@@ -1,0 +1,156 @@
+#!/usr/bin/env python3
+"""Run a loopback-only operator session for a single Basket Rescue order."""
+import argparse
+import hmac
+import json
+import os
+from http import HTTPStatus
+from http.cookies import SimpleCookie
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+import re
+import secrets
+import subprocess
+from socketserver import TCPServer
+from threading import Lock
+from urllib.error import HTTPError, URLError
+from urllib.parse import quote, urlsplit
+from urllib.request import ProxyHandler, build_opener
+
+ROOT = Path(__file__).resolve().parent
+IRIS_COMMAND = """ try { set result=##class(BasketRescue.Transfer).WebAction($system.Util.GetEnviron("BR_ACTION"),$system.Util.GetEnviron("BR_ORDER"),$system.Util.GetEnviron("BR_PLAN")) write !,"BR_RESULT ",result.%ToJSON(),! } catch problem { zhalt 1 }
+ halt
+"""
+ASSETS = {"": ("index.html", "text/html"), "app.js": ("app.js", "text/javascript"),
+          "styles.css": ("styles.css", "text/css")}
+
+
+class LocalSession(ThreadingHTTPServer):
+    """Bind directly to the numeric loopback address without a reverse DNS lookup."""
+
+    def server_bind(self):
+        TCPServer.server_bind(self)
+        self.server_name, self.server_port = self.server_address
+
+
+class Console(BaseHTTPRequestHandler):
+    """Serve the operator's console and order-scoped native transfer commands."""
+
+    def log_message(self, *args):
+        """Keep bootstrap links and credentials out of access logs."""
+
+    def reply(self, status, body=b"", mime="application/json", headers=()):
+        """Send a non-cacheable response with an explicit size and content policy."""
+        self.send_response(status)
+        self.send_header("Content-Type", mime + "; charset=utf-8")
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("Referrer-Policy", "no-referrer")
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("Content-Security-Policy", "default-src 'self'; img-src 'self' data:; object-src 'none'; frame-ancestors 'none'; base-uri 'none'")
+        for name, value in headers:
+            self.send_header(name, value)
+        self.end_headers()
+        self.wfile.write(body)
+
+    def error_json(self, status, message):
+        """Return a message the order page can display."""
+        self.reply(status, json.dumps({"error": message}).encode())
+
+    def signed_in(self):
+        """Require this session's host and an unguessable operator cookie."""
+        cookies = SimpleCookie()
+        cookies.load(self.headers.get("Cookie", ""))
+        value = cookies.get("br_dispatch")
+        return (self.headers.get("Host") == self.server.host and value and
+                hmac.compare_digest(value.value.encode(), self.server.cookie.encode()))
+
+    def do_GET(self):
+        """Exchange the single-use start link for a cookie or read the workspace."""
+        path = urlsplit(self.path).path
+        if self.headers.get("Host") != self.server.host:
+            return self.error_json(403, "Use the local session address.")
+        if path.startswith("/start/"):
+            with self.server.start_lock:
+                if not self.server.first_link or not hmac.compare_digest(path[7:].encode(), self.server.first_link.encode()):
+                    return self.error_json(403, "Start link expired.")
+                self.server.first_link = None
+            target = "/basket-rescue/#/orders/" + quote(self.server.order, safe="")
+            return self.reply(303, headers=[("Location", target), ("Set-Cookie",
+                "br_dispatch=" + self.server.cookie + "; HttpOnly; SameSite=Strict; Path=/basket-rescue/")])
+        if not self.signed_in():
+            return self.error_json(403, "Open the start link printed by the operator session.")
+        base = "/basket-rescue/"
+        if not path.startswith(base):
+            return self.error_json(404, "Unknown page.")
+        name = path[len(base):]
+        if name in ASSETS:
+            filename, mime = ASSETS[name]
+            return self.reply(200, (ROOT / "web" / filename).read_bytes(), mime)
+        if name in {"allocation", "lots/next"}:
+            # Forward only these read-only projections to the fixed local gateway.
+            query = urlsplit(self.path).query
+            url = self.server.data_url.removesuffix("data") + name + ("?" + query if query else "")
+            try:
+                with self.server.reader.open(url, timeout=15) as response:
+                    return self.reply(200, response.read())
+            except HTTPError as failure:
+                return self.reply(failure.code, failure.read())
+            except (URLError, OSError):
+                return self.error_json(503, "SCO data is unavailable.")
+        if name == "data":
+            try:
+                with self.server.reader.open(self.server.data_url, timeout=15) as response:
+                    data = json.load(response)
+                data["operatorOrder"] = self.server.order
+                return self.reply(200, json.dumps(data).encode())
+            except (URLError, ValueError, OSError):
+                return self.error_json(503, "SCO data is unavailable.")
+        self.error_json(404, "Unknown page.")
+
+    def do_POST(self):
+        """Bind each command to the operator's order, origin and stored plan."""
+        if (not self.signed_in() or self.headers.get("Origin") != "http://" + self.server.host
+                or self.headers.get("X-Basket-Rescue") != "dispatch"):
+            return self.error_json(403, "Open the local operator session.")
+        match = re.fullmatch(r"/basket-rescue/actions/([^/]+)/(quote|confirm|ship|receive|assemble|dispatch)(?:/([1-9][0-9]{0,17}))?", self.path)
+        if not match or match[1] != self.server.order or (match[2] != "quote") != bool(match[3]):
+            return self.error_json(404, "Unknown order or action.")
+        command = ["docker", "compose", "exec", "-T", "-e", "BR_ORDER=" + self.server.order,
+                   "-e", "BR_ACTION=" + match[2], "-e", "BR_PLAN=" + (match[3] or ""),
+                   "sco", "iris", "session", "IRIS", "-U", "SC"]
+        try:
+            run = subprocess.run(command, cwd=ROOT, input=IRIS_COMMAND, capture_output=True,
+                                 text=True, timeout=30, check=True)
+            result = next(json.loads(line[10:]) for line in run.stdout.splitlines() if line.startswith("BR_RESULT "))
+        except (OSError, subprocess.SubprocessError, StopIteration, ValueError):
+            return self.error_json(503, "SCO did not return a result. Retry the same action.")
+        self.reply(409 if "error" in result else HTTPStatus.OK, json.dumps(result).encode())
+
+
+def main():
+    """Authorize a single order for the lifetime of this foreground process."""
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("order")
+    parser.add_argument("--port", type=int, default=52874)
+    args = parser.parse_args()
+    if not re.fullmatch(r"[A-Za-z0-9_-]{1,60}", args.order):
+        parser.error("Use an order ID containing letters, digits, underscores or hyphens.")
+    gateway = int(os.getenv("BASKET_RESCUE_WEB_PORT", "52873"))
+    with LocalSession(("127.0.0.1", args.port), Console) as server:
+        server.host = f"127.0.0.1:{server.server_port}"
+        server.data_url = f"http://127.0.0.1:{gateway}/basket-rescue/data"
+        server.reader = build_opener(ProxyHandler({}))
+        server.order = args.order
+        server.first_link = secrets.token_urlsafe(32)
+        server.cookie = secrets.token_urlsafe(32)
+        server.start_lock = Lock()
+        print(f"http://{server.host}/start/{server.first_link}", flush=True)
+        try:
+            server.serve_forever()
+        except KeyboardInterrupt:
+            pass
+
+
+if __name__ == "__main__":
+    main()

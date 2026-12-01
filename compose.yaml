@@ -1,0 +1,38 @@
+name: basket-rescue
+services:
+  volume-init:
+    image: containers.intersystems.com/intersystems/supplychainorchestrator-community:2026.1-1.7.3
+    user: "0:0"
+    entrypoint: ["/bin/sh", "-ec"]
+    command: ["chown irisowner /external"]
+    volumes:
+      - sco-data:/external
+  sco:
+    depends_on:
+      volume-init:
+        condition: service_completed_successfully
+    image: containers.intersystems.com/intersystems/supplychainorchestrator-community:2026.1-1.7.3
+    hostname: sco
+    environment:
+      ISC_DATA_DIRECTORY: /external/dur
+    volumes:
+      - sco-data:/external
+      - ./data:/basket/data:ro
+      - ./src:/basket/src:ro
+      - ./tests:/basket/tests:ro
+  gateway:
+    image: containers.intersystems.com/intersystems/webgateway:2026.1
+    init: true
+    depends_on: [sco]
+    ports:
+      - "127.0.0.1:${BASKET_RESCUE_WEB_PORT:-52873}:80"
+    environment:
+      ISC_DATA_DIRECTORY: /webgateway-shared/durable
+      ISC_CSP_CONF_FILE: /config/CSP.conf
+      ISC_CSP_INI_FILE: /config/CSP.ini
+    volumes:
+      - ./gateway:/config:ro
+      - gateway-data:/webgateway-shared
+volumes:
+  sco-data:
+  gateway-data:

@@ -1,0 +1,19 @@
+{
+  "name": "BasketRescueShortOrders",
+  "label": "Basket orders with missing components",
+  "description": "Orders whose opening stock and signed transfers still fall short of the basket recipe.",
+  "type": "DeepSee",
+  "baseObject": "SalesOrder",
+  "status": "Active",
+  "issueKpi": true,
+  "defaultIssueSeverity": 2,
+  "watchingThreshold": 0,
+  "warningThreshold": 1,
+  "deepseeKpiSpec": {
+    "namespace": "SC",
+    "cube": "BasketRescueOrders",
+    "kpiMeasure": "%COUNT",
+    "valueType": "raw",
+    "kpiConditions": ["[coverage].[H1].[status].&[Short]"]
+  }
+}

@@ -1,0 +1,23 @@
+# Build artifacts — publish via GitHub Releases instead of committing
+dist/
+
+# Demo videos — publish via GitHub Releases instead of committing
+docs/media/*.mp4
+
+# OS / editor
+.DS_Store
+Thumbs.db
+
+# Python
+__pycache__/
+*.pyc
+
+# Node
+node_modules/
+
+# Local environment / secrets
+.env
+.env.*
+
+# Local work log
+WORKLOG.md

@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Export generator="IRIS" version="26">
+  <Document name="basket-rescue.ZPM">
+    <Module>
+      <Name>basket-rescue</Name>
+      <Version>1.1.0</Version>
+      <Description>Compare and execute whole-order holiday basket rescue plans in Supply Chain Orchestrator.</Description>
+      <Packaging>module</Packaging>
+      <SourcesRoot>ipm</SourcesRoot>
+      <Resource Name="BasketRescue.PKG" Directory="cls"/>
+      <FileCopy Name="data/" Target="${datadir}basket-rescue-data/"/>
+      <FileCopy Name="web/" Target="${datadir}basket-rescue-web/"/>
+      <Invoke Class="BasketRescue.Install" Method="ConfigureWeb" CheckStatus="true"/>
+      <AfterInstallMessage>Run do ##class(BasketRescue.Install).LoadSample() in SC to import the review data.</AfterInstallMessage>
+    </Module>
+  </Document>
+</Export>

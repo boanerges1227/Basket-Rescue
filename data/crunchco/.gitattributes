@@ -1,0 +1,2 @@
+# Keep the verified upstream CSV bytes, including CRLF line endings.
+productInventory.csv -text

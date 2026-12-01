@@ -1,0 +1,5 @@
+# Start SCO without source or fixture mounts so the package supplies the application.
+services:
+  sco:
+    volumes: !override
+      - sco-data:/external

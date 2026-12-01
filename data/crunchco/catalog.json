@@ -1,0 +1,71 @@
+{
+  "source": "https://github.com/isc-chlangle/sc-developer-contest-setup/blob/90f15b90705043aab2cd79092db925acc3604a62/dataset/products.csv",
+  "sourceSha256": "f94d761d56e7a3d0efee4edc5bdb36565413592c5e1f941d370077978b98de52",
+  "license": "MIT (see LICENSE in this directory)",
+  "parts": [
+    {
+      "item": "PART001",
+      "name": "Candy Canes (12 ct)"
+    },
+    {
+      "item": "PART002",
+      "name": "Peppermint Bark (8 oz)"
+    },
+    {
+      "item": "PART003",
+      "name": "Butter Sugar Cookies (12 ct)"
+    },
+    {
+      "item": "PART004",
+      "name": "Gingerbread Cookies (10 ct)"
+    },
+    {
+      "item": "PART005",
+      "name": "Gingerbread House Kit"
+    },
+    {
+      "item": "PART006",
+      "name": "Shortbread Tin"
+    },
+    {
+      "item": "PART007",
+      "name": "Milk Chocolate Truffles (12 ct)"
+    },
+    {
+      "item": "PART008",
+      "name": "Dark Chocolate Santas"
+    },
+    {
+      "item": "PART009",
+      "name": "Hot Cocoa Mix (6 pk)"
+    },
+    {
+      "item": "PART010",
+      "name": "Roasted Cinnamon Almonds (8 oz)"
+    },
+    {
+      "item": "PART011",
+      "name": "Honey Roasted Cashews (8 oz)"
+    },
+    {
+      "item": "PART012",
+      "name": "Mixed Holiday Nuts (16 oz)"
+    },
+    {
+      "item": "PART013",
+      "name": "Caramel Popcorn Tin"
+    },
+    {
+      "item": "PART014",
+      "name": "Cranberry Granola Bars (6 ct)"
+    },
+    {
+      "item": "PART015",
+      "name": "Chocolate Covered Pretzels (8 oz)"
+    },
+    {
+      "item": "PART016",
+      "name": "Gift Basket & Wrap Set"
+    }
+  ]
+}

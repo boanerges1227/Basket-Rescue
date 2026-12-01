@@ -1,0 +1,12 @@
+# Official x86-64 manifests; digest pins keep the native ARM64 tag available locally.
+# 固定官方 x86-64 镜像摘要，使两种架构能在同一台机器上分别验证。
+x-sco-amd64: &sco-amd64
+  platform: linux/amd64
+  image: containers.intersystems.com/intersystems/supplychainorchestrator-community@sha256:6ff41ba17da63807b29f680dda4e1141ec0862ccd3ba14bde7c702115693906a
+
+services:
+  volume-init: *sco-amd64
+  sco: *sco-amd64
+  gateway:
+    platform: linux/amd64
+    image: containers.intersystems.com/intersystems/webgateway@sha256:85b8922bbc1df95806abfc868b7fe0c567ea6f6ca3e274f436fa90bd0a34098d
