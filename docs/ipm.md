@@ -1,10 +1,26 @@
 # Local IPM installation
 
-The [Basket Rescue 1.1.0 archive](https://github.com/boanerges1227/Basket-Rescue/releases) contains the ObjectScript application, browser assets, synthetic inputs, bundled contest data and licenses. It requires Supply Chain Orchestrator and the `SC` namespace.
+The Basket Rescue archive contains the ObjectScript application, browser assets, synthetic inputs, bundled contest data and licenses. It requires Supply Chain Orchestrator and the `SC` namespace.
 
-## Run the packaged application
+## Install the local 1.2.0 release
 
-From the repository root, run the following with a Docker Compose release supporting `!override`, Python 3 and curl. Download `basket-rescue-1.1.0.tgz` from [GitHub Releases](https://github.com/boanerges1227/Basket-Rescue/releases) into the repository root first, or omit the archive argument to build from the checkout. The first bootstrap downloads the official IPM release and verifies its SHA-256. The Compose project uses new named volumes on first launch. The SCO container mounts its durable volume at `/external`. [Docker Compose override syntax](https://docs.docker.com/reference/compose-file/merge/#replace-value)
+From the matching source directory, run the following. The source distribution includes the weather adapter used by the Compose project. SCO loads its classes, official data and web assets from the IPM archive.
+
+```sh
+export COMPOSE_PROJECT_NAME=basket-rescue-ipm-120
+export BASKET_RESCUE_WEB_PORT=52903
+./install-ipm.sh dist/release-v1.2.0/basket-rescue-1.2.0.tgz
+./tests/warehouse.sh
+./tests/supplier.sh
+# Use a disposable acceptance volume: this test changes replay thresholds, issues and duty history.
+./tests/humidity.sh
+```
+
+If the archive is next to the extracted source directory, pass its actual path as the argument. Open the [local warehouse overview](http://127.0.0.1:52903/basket-rescue/#/warehouse). Physical warehouse sensor credentials are optional for the replay. The offline IPM bootstrap and separate x86-64 instructions follow below.
+
+## Run the historical 1.1.0 package
+
+Use the matching [1.1.0 checkout](https://github.com/boanerges1227/Basket-Rescue/tree/00c9b635ebc351301aeec90b1748b1bdc3b9c479) for these historical commands and tests. Build with `python3 package-ipm.py basket-rescue-1.1.0.tgz` or pass the retained local archive. The first bootstrap downloads the official IPM release and verifies its SHA-256. Each new Compose project has independent named volumes. [Docker Compose override syntax](https://docs.docker.com/reference/compose-file/merge/#replace-value)
 
 ```sh
 export COMPOSE_PROJECT_NAME=basket-rescue-ipm-110
@@ -21,28 +37,30 @@ SCO CE 1.7.3 records IPM 0.10.7 metadata. The script downloads that exact releas
 On an x86-64 Docker engine this selects the native Linux x86-64 binaries. An ARM64 Docker engine needs working x86-64 emulation. This selects both the SCO and gateway manifests from the official registry and binds the gateway to loopback.
 
 ```sh
-export COMPOSE_PROJECT_NAME=basket110-amd64
+export COMPOSE_PROJECT_NAME=basket120-amd64
 export BASKET_RESCUE_WEB_PORT=52904
 export BASKET_IPM_PLATFORM=linux/amd64
-./install-ipm.sh basket-rescue-1.1.0.tgz
+./install-ipm.sh basket-rescue-1.2.0.tgz
 docker compose -f compose.yaml -f compose.ipm.yaml -f compose.ipm-amd64.yaml exec -T sco uname -m
 python3 tests/ipm-sample.py
 python3 tests/web-lots.py
 docker compose -f compose.yaml -f compose.ipm.yaml -f compose.ipm-amd64.yaml stop
 ```
 
-The last command keeps the named data volumes. Use a fresh shell or unset `BASKET_IPM_PLATFORM` before running the native example. To use the dedicated native acceptance port, set `COMPOSE_PROJECT_NAME=basket110-arm64` and `BASKET_RESCUE_WEB_PORT=52903`.
+The last command keeps the named data volumes. Use a fresh shell or unset `BASKET_IPM_PLATFORM` before running the native example. To use the dedicated native acceptance port, set `COMPOSE_PROJECT_NAME=basket120-arm64` and `BASKET_RESCUE_WEB_PORT=52903`.
 
 ## Install on an existing SCO instance
 
-Copy the archive to a path readable by IRIS, such as `/tmp/basket-rescue-1.1.0.tgz`. In an administrative terminal with IPM enabled in `SC`, run the following. The installer creates the read-only web application and its viewer role. `LoadSample()` imports the fixtures, builds the shortage cube, seeds transferable stock and records the demo allocation event.
+Copy the archive to a path readable by IRIS, such as `/tmp/basket-rescue-1.2.0.tgz`. In an administrative terminal with IPM enabled in `SC`, run the following. The installer creates the read-only web application and its viewer role. `LoadSample()` imports the fixtures, builds the shortage cube, seeds transferable stock and records the demo allocation event.
 
 ```objectscript
 zn "SC"
-zpm "load /tmp/basket-rescue-1.1.0.tgz"
+zpm "load /tmp/basket-rescue-1.2.0.tgz"
 do ##class(BasketRescue.Install).LoadSample()
 zpm "list"
 ```
+
+For 1.2.0 on an existing SCO instance, run the included `weather/server.py` as the weather service reachable from SCO at `weather:8080`; the Compose quick start configures this automatically. [Humidity integration](humidity.md)
 
 Route `/basket-rescue/` to the instance through its Web Gateway. The local Compose project includes this gateway configuration. The web application serves the assets from the instance's durable data directory. The operator launcher in the source checkout can use the installed Compose project when the same two environment variables are set.
 
@@ -51,14 +69,14 @@ Route `/basket-rescue/` to the instance through its Web Gateway. The local Compo
 ```sh
 python3 package-ipm.py
 # Or pass an explicit archive location
-python3 package-ipm.py /tmp/basket-rescue-1.1.0.tgz
+python3 package-ipm.py /tmp/basket-rescue-local.tgz
 ```
 
 The builder maps each `src/*.cls` file into `ipm/cls/BasketRescue/` in the archive and copies the full fixture and asset directories. The default output name comes from `module.xml`. File order, ownership and timestamps are normalized so reviewers can reproduce the SHA-256 from identical inputs.
 
 ## Release 1.1.0 verification
 
-The frozen [1.1.0 archive](https://github.com/boanerges1227/Basket-Rescue/releases) is 48,038 bytes. Its SHA-256 is `8b62000c9cc3ddf01e743069ee91a9c60cd7f393b8737592f64190f6703ea7e8`. Two builds of the checkout produced identical bytes. All 30 archived files were compared with the frozen inputs, including 18 classes, the product catalog and the browser assets.
+The frozen 1.1.0 archive is 48,038 bytes. Its SHA-256 is `8b62000c9cc3ddf01e743069ee91a9c60cd7f393b8737592f64190f6703ea7e8`. Two builds of the checkout produced identical bytes. All 30 archived files were compared with the frozen inputs, including 18 classes, the product catalog and the browser assets.
 
 On November 30, 2026, a local AArch64 Docker engine (29.9.3, Compose 5.7.1) installed the same archive in two independent SCO databases. Both passed IPM load, sample initialization, `tests/ipm-sample.py` and `tests/web-lots.py`. `zpm "list"` in each `SC` namespace showed Basket Rescue 1.1.0 and SCO 1.7.3-202610011325. Each SCO container mounted only its named `/external` volume.
 
@@ -96,7 +114,7 @@ docker compose stop
 
 ## Previous release verified on November 28, 2026
 
-The [1.0.0 archive](https://github.com/boanerges1227/Basket-Rescue/releases) has SHA-256 `6ea82f80676ef98a5b579e357b29e201637f2a4633b24c8e869c6a7b8940f2d0`.
+The local 1.0.0 archive has SHA-256 `6ea82f80676ef98a5b579e357b29e201637f2a4633b24c8e869c6a7b8940f2d0`.
 
 Docker Engine 29.9.3 and Compose 5.7.1 ran the ARM64 SCO CE `2026.1-1.7.3` image with a separate database. IRIS reported 2026.1 build 234U. IPM 0.10.7 listed `basket-rescue` 1.0.0 and `isc-supply-chain` 1.7.3-202610011325 in `SC`. The only mount on the SCO container was the named `/external` volume. All three browser assets matched the checkout byte for byte.
 

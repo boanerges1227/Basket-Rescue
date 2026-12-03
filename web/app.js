@@ -42,8 +42,8 @@
     const stock = model.stock;
     const stockPanel = stock ? panel('Source warehouse stock', `<h3>${escape(stock.warehouse)} · ${escape(sku(stock.sku))}</h3><p class="small">Current SCO inventory</p>${facts([['On hand',stock.onHand],['Reserved',stock.reserved],['Available to transfer',stock.onHand-stock.reserved]])}`) : '';
     return heading('Risk orders','Holiday basket orders with an open component shortage.') + riskNavigation('risks') +
-      metrics([['Open risk orders',model.risks.length],['Baskets on risk orders',model.risks.reduce((n,r)=>n+r.basketsOrdered,0)],['Transfer receipts',model.receipts.length]]) +
-      `<div class="grid"><section class="panel"><div class="panelhead"><h2>Shortage alerts</h2><span class="tag">${model.risks.length} open</span></div>${queue||empty('No open shortage alerts.')}</section><div>${stockPanel}${panel('Execution log',model.receipts.length?`<a href="#/records">Browse ${model.receipts.length} saved transfer receipt${model.receipts.length===1?'':'s'} →</a>`:'No transfers have been confirmed.')}</div></div>`;
+      metrics([['Open risk orders',model.openOrders],['Baskets on this page',model.risks.reduce((n,r)=>n+r.basketsOrdered,0)],['Orders shipped by cutoff',model.savedOrders]]) +
+      `<div class="grid"><section class="panel"><div class="panelhead"><h2>Shortage alerts</h2><span class="tag">${model.openOrders} open</span></div>${queue||empty('No open shortage alerts.')}</section><div>${stockPanel}${panel('Execution log',model.receiptCount?`<a href="#/records">Browse ${model.receiptCount} saved transfer receipt${model.receiptCount===1?'':'s'} →</a>`:'No transfers have been confirmed.')}</div></div>`;
   }
 
   // Render server-side strategy results, retaining the exact order and component allocations.
@@ -343,7 +343,7 @@
   // Open receipts by their persisted IDs so refreshing or sharing a deep link preserves the selection.
   function recordsView(id) {
     const links = model.receipts.map(r=>`<article class="item"><div class="spread"><strong class="order">${escape(r.orderId)}</strong><span class="tag good">${escape(r.stage)}</span></div><p>${escape(r.fromWarehouse)} → ${escape(r.toWarehouse)} · ${escape(r.quantity)} units</p>${receiptLink(r)}</article>`).join('');
-    if (!id) return heading('Execution log','Confirmed warehouse reservations and their dispatch decisions.')+`<section class="panel"><div class="panelhead"><h2>Transfer receipts</h2><span class="tag">${model.receipts.length} saved</span></div>${links||empty('No confirmed transfers yet.')}</section>`;
+    if (!id) return heading('Execution log','Confirmed warehouse reservations and their dispatch decisions.')+`<section class="panel"><div class="panelhead"><h2>Transfer receipts</h2><span class="tag">${model.receiptCount} saved</span></div>${links||empty('No confirmed transfers yet.')}</section>`;
     const r = model.receipts.find(item=>String(item.reservationId)===id);
     if (!r) return missing('Transfer receipt not found.');
     const risk = model.risks.find(item=>item.orderId===r.orderId);
@@ -355,21 +355,62 @@
   // Keep missing and closed records recoverable through ordinary browser navigation.
   function missing(message) { return back('#/risks','Risk orders')+panel('Record unavailable',escape(message)); }
 
+  // 把值班记录限定在所选实况或回放数据流内，缺少人工复核时保留空分母。
+  function humidityHistory(weather) {
+    const metrics = weather.metrics || {};
+    const events = (weather.history || []).map(episode => {
+      const log = (episode.events || []).map(event =>
+        `<li>${escape(event.utc)} · ${escape(event.action)} · ${escape(event.actor)} ${escape(event.note || '')}</li>`).join('');
+      return `<p><strong>${escape(episode.issueId)}</strong></p><ul>${log}</ul>`;
+    }).join('');
+    const bays = (weather.bays || []).map(bay => facts([
+      ['Bay', bay.bay], ['Instrument', bay.instrument], ['Indoor RH', bay.rh + '%'], ['Observation (UTC)', bay.observedUTC],
+      ['Paired outdoor RH', bay.paired ? bay.outdoorRH + '%' : 'No paired observation'],
+      ['Calibration basis', bay.calibrationBasis || 'No site calibration recorded']
+    ])).join('');
+    return '<details class="item"><summary>Issue history and shift handover</summary>' +
+      facts([['Episodes', metrics.episodes || 0], ['Reviewed', metrics.reviewed || 0],
+             ['False alarm rate', metrics.reviewed ? metrics.falseAlarmRatePct + '%' : 'Awaiting review'],
+             ['Mean time to acknowledge', metrics.acknowledged ? metrics.meanAckSeconds + ' s' : 'Awaiting acknowledgement']]) +
+      events + '</details><details class="item"><summary>Indoor bay readings</summary>' +
+      (bays || empty('No indoor instrument readings recorded.')) + '</details>';
+  }
+
   // Resolve only known routes and use escaped data for every database-sourced label.
   function render() {
     if (!model) return;
-    const [page,id] = location.hash.slice(2).split('/');
+    const [page,id] = location.hash.slice(2).split('?')[0].split('/');
     const section = page || 'lots';
     let orderKey;
     try { orderKey=decodeURIComponent(id||''); } catch { main.innerHTML=missing('Invalid link.'); return; }
     document.querySelectorAll('nav a').forEach(a=>a.removeAttribute('aria-current'));
     const showLots = section==='lots' || (section==='risks' && orderKey==='lots');
-    document.querySelector(showLots?'#lot-nav':section==='records'?'#record-nav':'#risk-nav').setAttribute('aria-current','page');
-    if (section==='risks' && orderKey==='allocation') {
+    document.querySelector(showLots?'#lot-nav':['warehouse','suppliers'].includes(section)?'#warehouse-nav':section==='records'?'#record-nav':'#risk-nav').setAttribute('aria-current','page');
+    if (section==='warehouse') {
+      const w=model.weather;
+      const due=model.suppliers.reduce((n,r)=>n+r.due,0);
+      const onTime=model.suppliers.reduce((n,r)=>n+r.onTime,0);
+      const percent=due ? (100*onTime/due).toFixed(2)+'%' : '—';
+      const humidity=w.rh === '' ? 'No observation' : w.rh+'% RH';
+      main.innerHTML=heading('Warehouse overview','CrunchCo Distribution Center · LOC-WARE-001 · Harrisburg, PA')+
+        panel('CrunchCo snapshot · 11 December 2026',metrics([['Lots expiring in 0–21 days',model.shortLife],['Orders received in full by due date',percent]])+
+          '<a class="btn" href="#/lots/PART004">Inspect gingerbread lots</a> <a class="btn" href="#/suppliers">Review suppliers and purchase orders</a> <a class="btn" href="/csp/sc/_DeepSee.UserPortal.DashboardViewer.zen?DASHBOARD=Basket%20Rescue/Warehouse.dashboard">Native BI dashboard (sign-in)</a>')+
+        panel('Outdoor humidity',facts([['Source',w.source || w.mode],['Data status',w.dataStatus],['Last observation (UTC)',w.observedUTC],['Relative humidity',humidity],['Alert opened (UTC)',w.startedUTC],['Alert duration (hours)',w.durationHours],['Active issue',w.issueId || 'None']])+
+          '<p>'+escape(w.advice)+'</p>'+ (w.issueId ? `<a class="btn" href="/api/SC/scdata/v1/issues/${key(w.issueId)}">Open SCO issue (sign-in)</a> ` : '')+
+          '<a class="btn" href="#/warehouse/live">Live weather</a> <a class="btn" href="#/warehouse">Replay</a>'+humidityHistory(w))+
+        panel('Basket orders · simulated dispatch clock',metrics([['Open shortage orders',model.openOrders],['Orders shipped by cutoff',model.savedOrders]])+
+          '<a class="btn" href="#/risks">Open shortage orders</a> <a class="btn" href="#/records">Shipment receipts</a>');
+    } else if (section==='suppliers') {
+      const context=new URLSearchParams(location.hash.split('?')[1] || '');
+      const container=document.createElement('section');
+      main.replaceChildren(container);
+      window.renderSuppliers(container,{supplier:context.get('supplier') || '',order:context.get('order') || ''});
+    } else if (section==='risks' && orderKey==='allocation') {
       main.innerHTML=heading('Shared-stock replay','Compare whole-order allocations before and after a supplier delay.') +
         riskNavigation('risks/allocation') + '<div id="allocation-result">Loading allocation…</div>';
       loadAllocation(main.querySelector('#allocation-result'));
     } else if (showLots) {
+      if (section==='lots' && /^PART\d{3}$/.test(orderKey)) lotSelection={item:orderKey,asOf:'2026-12-11',custom:false};
       main.innerHTML=lotView();
       const form=main.querySelector('#lot-search');
       form.addEventListener('submit',event=>{ event.preventDefault(); findLot(form); });
@@ -387,19 +428,34 @@
     } else {
       main.innerHTML = section==='records'?recordsView(orderKey):section==='orders'?orderView(orderKey):section==='risks'?riskList():missing('Unknown page.');
     }
+    if (model.nextCursor && ['records','risks'].includes(section) && !orderKey) {
+      main.insertAdjacentHTML('beforeend', `<a class="btn" href="#/${section}?after=${key(model.nextCursor)}">Next 25 →</a>`);
+    }
     document.title=`${main.querySelector('h1')?.textContent || 'Dispatch console'} · Basket Rescue`;
   }
 
   // Read a fresh SCO projection on load and on explicit refresh.
+  let refreshSequence = 0;
+  // 依当前页面请求数据，浏览器后退或快速切换时丢弃较早响应。
   async function refresh() {
+    const sequence = ++refreshSequence;
+    const [route, search] = location.hash.slice(2).split('?');
+    const [section, id] = route.split('/');
+    const view = section==='warehouse' ? 'warehouse' : section==='orders' ? 'orders' : section==='records' ? (id?'receipt':'records') : section==='risks' && !id ? 'risks' : 'home';
+    const query = new URLSearchParams({view, after:new URLSearchParams(search).get('after') || ''});
+
     const button=main.querySelector('[data-refresh]');
     if (button) button.disabled=true;
     try {
-      const response=await fetch('./data',{cache:'no-store'});
+      query.set('key', decodeURIComponent(id || ''));
+      const response=await fetch('./data?' + query,{cache:'no-store'});
       if (!response.ok) throw Error('SCO unavailable');
-      model=await response.json();
+      const result=await response.json();
+      if (sequence!==refreshSequence) return;
+      model=result;
       render();
     } catch {
+      if (sequence!==refreshSequence) return;
       model=null;
       main.innerHTML=panel('Unable to load SCO data','<p>Check that the SCO instance and gateway are running.</p><button data-refresh>Retry</button>');
     }
@@ -416,6 +472,6 @@
       main.querySelector('.tabs [aria-pressed="true"]')?.focus();
     }
   });
-  window.addEventListener('hashchange',()=>{ selectedScenario='on-time'; render(); window.scrollTo(0,0); });
+  window.addEventListener('hashchange',()=>{ selectedScenario='on-time'; refresh(); window.scrollTo(0,0); });
   refresh();
 })();

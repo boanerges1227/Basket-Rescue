@@ -37,6 +37,7 @@ ClassMethod Run()
     do ..Check(result.before.wait.orders.%Get(3).components.%Get(0).fromSupplier=8,"consume remaining inbound pool exactly once")
     set spec=$classmethod(planner,"Fixture"),copy=spec.%ToJSON(),opposite=$classmethod(planner,"Compare",spec)
     do ..Check((spec.%ToJSON()=copy)&&(opposite.transfer.%ToJSON()=r.transfer.%ToJSON()),"projection leaves input unchanged and reproduces allocations")
+    do ..Network(planner)
     do ..Invalid(planner)
     tstart
     try {
@@ -63,7 +64,48 @@ ClassMethod Run()
         do ..Check(old.status="replayed","old event replays after a later revision")
         trollback 1
     } catch error { trollback 1 throw error }
-    write !,"PASS: shared allocation, whole-order release, deadlines, event replay and version conflicts",!
+    write !,"PASS: shared allocation, multi-route freight and stock, whole-order release, deadlines, event replay and version conflicts",!
+}
+
+/// 检查同批订单的运费、跨仓共享余额、整单回滚和决策解释。
+ClassMethod Network(planner As %String)
+{
+    set spec=$classmethod(planner,"Fixture","allocation-network.json"),r=$classmethod(planner,"Compare",spec)
+    do ..Check((r.transfer.wholeOrders=2)&&(r.transfer.freightCNY=48),"single-route baseline")
+    do ..Check((r.network.wholeOrders=4)&&(r.network.freightCNY=65)&&(r.network.onTimeBaskets=22),"two additional complete orders at CNY 17 extra")
+    do ..Check((r.network.routes.%Size()=2)&&(r.network.transferUnits=26),"charge each used route once")
+    set routes=r.network.routes
+    for i=0:1:routes.%Size()-1 { set route=routes.%Get(i),totals(route.routeId)=route.units }
+    do ..Check((totals("BR-C-EARLY")=22)&&(totals("BR-B-DIRECT")=4),"same source does not create inventory on another route")
+    set orders=r.network.orders
+    for i=0:1:orders.%Size()-1 {
+        set row=orders.%Get(i),items=row.components
+        for j=0:1:items.%Size()-1 {
+            set item=items.%Get(j),legs=item.transfers,q=0
+            for k=0:1:legs.%Size()-1 { set leg=legs.%Get(k),q=q+leg.units do ..Check(leg.arrivalMinute<=row.latestAssemblyMinute,"every used route arrives on time") }
+            do ..Check((q=item.fromTransfer)&&(item.required=(item.fromLocal+item.fromSupplier+q)),"every allocated component has a source")
+        }
+    }
+    do spec.network.donors.%Get("BR-WH-C").%Set("BR-RIBBON",5)
+    set r=$classmethod(planner,"Compare",spec)
+    do ..Check((r.network.wholeOrders=3)&&(r.network.orders.%Get(0).fulfilled=0),"failed kit releases every staged component")
+    do spec.network.donors.%Get("BR-WH-C").%Set("BR-CHOCOLATE",0)
+    set r=$classmethod(planner,"Compare",spec),rows=r.network.orders
+    do ..Check((r.network.wholeOrders=2)&&(rows.%Get(3).fulfilled=0),"two routes cannot spend original donor balance twice")
+    do ..Check((r.network.freightCNY=13)&&(r.recommendedStrategy="network"),"equal complete-order count selects lower freight")
+    set spec.network.routes.%Get(0).routeId="BR-C-LATE"
+    do ..Rejected(planner,"Compare",spec,"duplicate network route")
+    set spec=$classmethod(planner,"Fixture","allocation-network.json"),spec.network.routes.%Get(0).source="BR-MISSING"
+    do ..Rejected(planner,"Compare",spec,"unknown source cannot supply a route")
+    set spec=$classmethod(planner,"Fixture","allocation-network.json"),spec.scenarioId="BR-NET-TEST-"_$job,spec.event.eventId="BR-NET-EVENT-"_$job
+    tstart
+    try {
+        set initial=$classmethod(planner,"Replay",spec),again=$classmethod(planner,"Replay",spec)
+        do ..Check((again.status="replayed")&&(initial.network.%ToJSON()=again.network.%ToJSON()),"network decision and explanations replay exactly")
+        do spec.network.donors.%Get("BR-WH-C").%Set("BR-RIBBON",0)
+        do ..Rejected(planner,"Replay",spec,"changed network cannot overwrite saved event")
+        trollback 1
+    } catch error { trollback 1 throw error }
 }
 
 /// Reject malformed sizes, references, direction, and duplicate orders before planning.

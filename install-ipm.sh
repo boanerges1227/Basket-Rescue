@@ -9,7 +9,7 @@ if [ -n "$archive" ]; then
     case "$archive" in /*) ;; *) archive="$PWD/$archive" ;; esac
 fi
 cd "$(dirname "$0")"
-export COMPOSE_PROJECT_NAME=${COMPOSE_PROJECT_NAME:-basket-rescue-ipm-110}
+export COMPOSE_PROJECT_NAME=${COMPOSE_PROJECT_NAME:-basket-rescue-ipm-120}
 export BASKET_RESCUE_WEB_PORT=${BASKET_RESCUE_WEB_PORT:-52903}
 if [ "$COMPOSE_PROJECT_NAME" = basket-rescue ]; then
     echo "Choose a separate COMPOSE_PROJECT_NAME for the IPM installation." >&2

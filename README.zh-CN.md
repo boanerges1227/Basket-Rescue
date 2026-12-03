@@ -2,26 +2,39 @@
 
 [English](README.md) · 简体中文
 
-**TL;DR** · 在 CrunchCo 库存中查找最早到期的可发批次，并追查保质期会影响哪张订单。Basket Rescue 读取 SCO 原生库存，列出各批次的排除原因。一张关联演示订单从缺 40 件开始，经过调拨、先到期先出装配，最终生成可追溯的销售发运单。
+**Basket Rescue 1.2.0** 在 InterSystems SCO 中把供应商准时齐套率、批次剩余效期和仓库所在地湿度放到同一个入口。仓库经理可以追查欠交商品、查看湿度告警，并把一张缺 40 件物料的演示订单做成一张 273 篮的销售发运单。
 
-## 启动完整演示
+## 五分钟走通仓库演示
 
-在解压后的源码目录中，使用 Docker Compose 和 POSIX Shell 运行以下命令。首次运行会拉取 SCO CE 2026.1-1.7.3 与 Web Gateway 镜像。操作员会话使用 Python 3.9 或以上版本。演示期间保持 Docker 运行。
+在源码目录中运行以下命令，需要 Docker Compose、POSIX Shell 和 Python 3.9 或以上。首次启动会下载镜像并初始化数据。第二条命令打印一次性操作员链接，执行发运期间保持该终端开启。
 
 ```sh
 ./start.sh
 ./dispatch-session.py BR-LOT-001
 ```
 
-打开[本地仓库调度台](http://127.0.0.1:52873/basket-rescue/)可先按名称查询官方批次。第二条命令打印的一次性链接直接打开关联订单，可执行库存过账。重复启动会保留已过账操作，重新载入相同样例。若需从第一步重新操作，可用新的 Compose 项目和空白数据卷。
-
-| 评审入口 | 可以验证什么 |
+| 步骤 | 在界面上核对 |
 |---|---|
-| [CrunchCo 批次查询](http://127.0.0.1:52873/basket-rescue/) | 在 12 月 11 日官方库存快照上，姜饼（PART004）会跳过刚好 21 天后到期的批次。下一可发批次有 93 件，2027 年 1 月 4 日到期。 |
-| [共享库存重放](http://127.0.0.1:52873/basket-rescue/#/risks/allocation) | 4 张合成订单、3 种配方共享库存。供应商延迟后，等待可按时完成的订单从 3 单降为 1 单。跨仓调入 4 件可多保住 1 单，增量运费 48 元。展开各单可核对分配明细。 |
-| [风险订单](http://127.0.0.1:52873/basket-rescue/#/risks)与[执行记录](http://127.0.0.1:52873/basket-rescue/#/records) | 在独立的百篮场景中比较及时调 25 盒、及时调 40 盒和延迟调 40 盒，再通过操作员会话完成库存复核、预留、签收、装配和发运。 |
+| 1. 打开仓库看板 | 查看待救订单数和活动湿度 Issue。Harrisburg 室外湿度回放显示 81% RH，可查观测时间和告警编号。[仓库总览](http://127.0.0.1:52873/basket-rescue/#/warehouse) |
+| 2. 追一张欠交单 | 12 月 11 日到期的 1,267 单中，1,006 单准时齐套（79.40%），229 单迟到收齐，32 单欠交。选择 SUP-0003，再点欠交订单查看商品、缺口和收货记录。[供应商绩效](http://127.0.0.1:52873/basket-rescue/#/suppliers) |
+| 3. 核对批次 | PART004 的 70 件在 1 月 1 日到期，恰好剩 21 天，被拣货规则排除。下一可发批次在 1 月 4 日到期，有 93 件。[查看 PART004](http://127.0.0.1:52873/basket-rescue/#/lots/PART004) |
+| 4. 完成发运 | 在一次性操作员链接中试算、确认调 40 件，依次发货、签收、装配、发运。在同一凭据中查看各批次实际扣料和 273 篮销售发运单。 |
 
-[观看原百篮订单实录 · 3 分 18 秒](https://github.com/boanerges1227/Basket-Rescue/releases) · [当前批次首页](docs/media/shelf-home.png) · [共享库存截图](docs/media/shared-stock.png) · [订单方案截图](docs/media/order-comparison.png) · [发运凭据截图](docs/media/execution-receipt.png)
+采购和库存来自 2026 年 12 月 11 日官方快照。救单、调拨与室外湿度回放使用演示数据；重复启动会保留已过账凭据。[仓库总览截图](docs/media/warehouse-overview.png) · [供应商截图](docs/media/suppliers.png) · [发运截图](docs/media/warehouse-shipment.png)
+
+[湿度回放、实况和值班操作](docs/humidity.md) · [多线路多商品调度对照](docs/allocation-benchmark.md)
+
+## SCO 原生分析看板
+
+在 **SC** 命名空间打开 **Analytics → User Portal → Basket Rescue → Warehouse**。120 个官方批次中，8 批已过期（6.67%），54 批在当天至第 21 天到期（45.00%），58 批在此后到期（48.33%）。可按区间、SKU 下钻，或用 **Show selected lots** 核查批号及数量。实际执行 SCO Business KPI `BasketRescueShortLifeLots` 得到 54。[原生下钻截图](docs/media/warehouse-drill.png) · [供应商口径](docs/supplier-performance.md) · [旧凭据升级](docs/upgrade-1.2.md) · [本地验收记录](docs/acceptance.md)
+
+```sh
+./tests/warehouse.sh
+./tests/supplier.sh
+# 仅在独立验收卷运行：此测试会调整回放阈值、推进告警与值班历史。
+./tests/humidity.sh
+./allocation.sh benchmark
+```
 
 ## 从选批次到发运同一张订单
 
@@ -33,7 +46,7 @@
 ./dispatch-session.py BR-LOT-001
 ```
 
-订单、第二仓与调拨均为合成场景，收货仓使用官方批次的隔离副本。完成发运后，独立批次查询仍可查看原始仓库存。[新版操作实录](https://github.com/boanerges1227/Basket-Rescue/releases) · [批次首页](docs/media/shelf-home.png) · [装配批次凭据](docs/media/shelf-picks.png)
+订单、第二仓与调拨均为合成场景，收货仓使用官方批次的隔离副本。完成发运后，独立批次查询仍可查看原始仓库存。[批次首页](docs/media/shelf-home.png) · [装配批次凭据](docs/media/shelf-picks.png)
 
 ## 数据、重放与验证
 
@@ -53,7 +66,7 @@ python3 tests/web-lots.py
 
 ## 本地交付与安装
 
-以下命令从当前源码构建 IPM 包并安装到独立的 Compose 项目，也可以传入从 [GitHub Releases](https://github.com/boanerges1227/Basket-Rescue/releases) 下载的预构建归档。默认网关端口为 52903。安装指南列出了本机原生架构和 x86-64 的独立验证命令。
+以下命令从当前源码构建 IPM 包并安装到独立的 Compose 项目，也可以传入本地的预构建归档。默认网关端口为 52903。安装指南列出了本机原生架构和 x86-64 的独立验证命令。
 
 ```sh
 ./install-ipm.sh
@@ -67,8 +80,8 @@ python3 tests/web-lots.py
 |---|---|
 | 自建数据集 | 两仓、三种配方和四张订单共享组件。[输入与字段映射](docs/data-map.md) |
 | Docker | 启动 SCO、导入样本、创建告警并提供浏览器调度台。[启动脚本](start.sh) |
-| IPM | 在独立的 SCO 数据库中安装完整应用。[IPM 安装包](https://github.com/boanerges1227/Basket-Rescue/releases) |
-| 视频 | 浏览器实录覆盖效期判断、调入 40 件和实际装配扣批次。[保质期救单实录](https://github.com/boanerges1227/Basket-Rescue/releases) |
+| IPM | 在独立的 SCO 数据库中安装完整应用。[可复现的打包脚本](package-ipm.py) |
+| 视频 | 本地交付目录包含新版录屏 `warehouse-walkthrough.mp4`。[最终发运截图](docs/media/warehouse-shipment.png) |
 
 ## 运行首张订单
 

@@ -1,0 +1,16 @@
+{
+  "name": "BasketRescueShortLifeLots",
+  "label": "Official lots expiring within 21 days",
+  "description": "CrunchCo lots expiring from 11 Dec 2026 through 1 Jan 2027, inclusive.",
+  "type": "DeepSee",
+  "baseObject": "ProductInventory",
+  "status": "Active",
+  "issueKpi": false,
+  "deepseeKpiSpec": {
+    "namespace": "SC",
+    "cube": "BasketRescueWarehouse",
+    "kpiMeasure": "%COUNT",
+    "valueType": "raw",
+    "kpiConditions": ["[ShelfLife].[H1].[Window].&[short-life]"]
+  }
+}

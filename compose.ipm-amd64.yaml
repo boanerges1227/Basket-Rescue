@@ -7,6 +7,7 @@ x-sco-amd64: &sco-amd64
 services:
   volume-init: *sco-amd64
   sco: *sco-amd64
+  weather: *sco-amd64
   gateway:
     platform: linux/amd64
     image: containers.intersystems.com/intersystems/webgateway@sha256:85b8922bbc1df95806abfc868b7fe0c567ea6f6ca3e274f436fa90bd0a34098d

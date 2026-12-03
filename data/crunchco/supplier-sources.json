@@ -1,0 +1,29 @@
+{
+  "commit": "90f15b90705043aab2cd79092db925acc3604a62",
+  "files": [
+    {
+      "name": "purchaseOrders", "class": "PurchaseOrder", "count": 1510,
+      "sha256": "86835e24850b17af4c3d89dbeb044234d479276cff82198ef716b465b89788a3",
+      "source": "ID SupplierId Status PlacedDate ShipTo OrderValue ValueCurrency RequestShipDate RequestedDeliveryDate",
+      "native": "uid supplierId orderStatus orderPlacedDate shipToLocationId orderValue orderCurrency requestedShipDate requestedDeliveryDate"
+    },
+    {
+      "name": "purchaseOrderLines", "class": "PurchaseOrderLine", "count": 2974,
+      "sha256": "7a3a2ff748127ff2f2e4744740a2c31e927806a5fd913aa55aa6a8753246de08",
+      "source": "ID OrderId lineNumber ProductId Quantity UoM Status Value Currency",
+      "native": "uid purchaseOrderId lineNumber productId quantity unitOfMeasure status value valueCurrency"
+    },
+    {
+      "name": "supplyShipments", "class": "SupplyShipment", "count": 1777,
+      "sha256": "e36b47be75ba9384c4f289753d9b31daa949ffcf823e5a4809be90283b7cdf88",
+      "source": "ID SupplierId Status CarrierID OriginId DestinationId ShipDate ETA DeliveryDate RequestedDeliveryDate CommittedDeliveryDate TransportMode LatestCoordinate",
+      "native": "uid supplierId status carrierId originLocationId destinationLocationId actualShipDate estimatedTimeOfArrival actualTimeOfArrival requestedTimeOfArrival committedTimeOfArrival transportMode latestCoordinate"
+    },
+    {
+      "name": "supplyShipmentLines", "class": "SupplyShipmentLine", "count": 2786,
+      "sha256": "74df38c647adc75e397775025e56079981e613de021ce441bb2d8fe25ae28967",
+      "source": "ID ShipmentId lineNumber OrderLineId OrderId OrderLineNumber ProductId Quantity UoM",
+      "native": "uid supplyShipmentId lineNumber purchaseOrderLineId purchaseOrderId purchaseOrderLineNumber productId quantityShipped unitOfMeasure"
+    }
+  ]
+}

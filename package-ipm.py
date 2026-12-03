@@ -31,6 +31,8 @@ def build_archive(output):
         entries.append((ROOT / "src", directory))
     for source in sorted((ROOT / "src").glob("*.cls")):
         entries.append((source, f"ipm/cls/BasketRescue/{source.name}"))
+    # 附上独立天气服务，现有 SCO 安装可从同一归档提取网络适配器。
+    entries.append((ROOT / "weather" / "server.py", "weather/server.py"))
     for folder in ("data", "web"):
         entries.append((ROOT / folder, folder))
         for source in sorted((ROOT / folder).rglob("*")):

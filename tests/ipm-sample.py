@@ -15,7 +15,7 @@ def main():
     root = Path(__file__).resolve().parents[1]
     port = os.environ.get('BASKET_RESCUE_WEB_PORT', '52903')
     base = f'http://127.0.0.1:{port}/basket-rescue/'
-    for route, name in [('', 'index.html'), ('app.js', 'app.js'), ('styles.css', 'styles.css')]:
+    for route, name in [('', 'index.html'), ('app.js', 'app.js'), ('suppliers.js', 'suppliers.js'), ('styles.css', 'styles.css')]:
         with urlopen(base + route, timeout=15) as response:
             assert response.read() == (root / 'web' / name).read_bytes(), name
     with urlopen(base + 'data', timeout=15) as response:
@@ -30,6 +30,15 @@ def main():
         allocation = json.load(response)
     assert allocation['recorded'] and allocation['recommendation'] == 'transfer', allocation
     assert (allocation['wait']['wholeOrders'], allocation['transfer']['wholeOrders']) == (1, 2), allocation
+    # 从安装后的网关读取原生数据投影，核对三项业务共享的仓库入口。
+    with urlopen(base + 'data?view=warehouse', timeout=15) as response:
+        warehouse = json.load(response)
+    assert int(warehouse['shortLife']) == 54
+    assert warehouse['weather']['active'] and warehouse['weather']['issueId']
+    with urlopen(base + 'suppliers', timeout=15) as response:
+        suppliers = json.load(response)
+    assert suppliers['totals']['due'] == 1267 and suppliers['totals']['onTime'] == 1006
+    print('PASS: warehouse overview, active humidity issue and supplier performance')
     print('PASS: installed web assets, two native shortage alerts, shelf-life balances and allocation replay')
 
 

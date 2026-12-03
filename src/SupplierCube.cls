@@ -1,0 +1,20 @@
+/// 以采购单为事实粒度，支持按供应商逐层查看采购单，以及到期、准时、迟到、欠交和未来订单。
+Class BasketRescue.SupplierCube Extends %DeepSee.CubeDefinition [ DependsOn = BasketRescue.SupplierOrder ]
+{
+XData Cube [ XMLNamespace = "http://www.intersystems.com/deepsee" ]
+{
+<cube name="BasketRescueSupplier" sourceClass="BasketRescue.SupplierOrder" defaultListing="Orders">
+  <dimension name="Supplier"><hierarchy name="H1">
+    <level name="Supplier" sourceProperty="Supplier"/><level name="Order" sourceProperty="OrderUID"/>
+  </hierarchy></dimension>
+  <dimension name="Outcome"><hierarchy name="H1"><level name="Status" sourceProperty="Outcome"/></hierarchy></dimension>
+  <measure name="Due" sourceExpression='%source.Outcome&#39;="future"' aggregate="SUM"/>
+  <measure name="OnTime" sourceExpression='%source.Outcome="on-time"' aggregate="SUM"/>
+  <measure name="Late" sourceExpression='%source.Outcome="late"' aggregate="SUM"/>
+  <measure name="Outstanding" sourceExpression='%source.Outcome="outstanding"' aggregate="SUM"/>
+  <measure name="Future" sourceExpression='%source.Outcome="future"' aggregate="SUM"/>
+  <calculatedMember dimension="Measures" name="OnTimePct" displayName="On-time in-full (%)" valueExpression="100*[Measures].[OnTime]/[Measures].[Due]" formatString="0.00"/>
+  <listing name="Orders" listingType="table" fieldList="Supplier,OrderUID,Warehouse,Requested,Outcome"/>
+</cube>
+}
+}

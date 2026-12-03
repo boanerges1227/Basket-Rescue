@@ -21,7 +21,7 @@ ROOT = Path(__file__).resolve().parent
 IRIS_COMMAND = """ try { set result=##class(BasketRescue.Transfer).WebAction($system.Util.GetEnviron("BR_ACTION"),$system.Util.GetEnviron("BR_ORDER"),$system.Util.GetEnviron("BR_PLAN")) write !,"BR_RESULT ",result.%ToJSON(),! } catch problem { zhalt 1 }
  halt
 """
-ASSETS = {"": ("index.html", "text/html"), "app.js": ("app.js", "text/javascript"),
+ASSETS = {"suppliers.js": ("suppliers.js", "text/javascript"), "": ("index.html", "text/html"), "app.js": ("app.js", "text/javascript"),
           "styles.css": ("styles.css", "text/css")}
 
 
@@ -78,6 +78,12 @@ class Console(BaseHTTPRequestHandler):
             target = "/basket-rescue/#/orders/" + quote(self.server.order, safe="")
             return self.reply(303, headers=[("Location", target), ("Set-Cookie",
                 "br_dispatch=" + self.server.cookie + "; HttpOnly; SameSite=Strict; Path=/basket-rescue/")])
+        # 操作员使用随机本地端口，原生 BI 和 Issue 在实际 SCO 网关上登录。
+        dashboard = "/csp/sc/_DeepSee.UserPortal.DashboardViewer.zen"
+        if path == dashboard or re.fullmatch(r"/api/SC/scdata/v1/issues/[A-Za-z0-9_-]{1,120}", path):
+            gateway = urlsplit(self.server.data_url)
+            target = path if path != dashboard else dashboard + "?DASHBOARD=Basket%20Rescue/Warehouse.dashboard"
+            return self.reply(303, headers=[("Location", f"{gateway.scheme}://{gateway.netloc}{target}")])
         if not self.signed_in():
             return self.error_json(403, "Open the start link printed by the operator session.")
         base = "/basket-rescue/"
@@ -87,7 +93,7 @@ class Console(BaseHTTPRequestHandler):
         if name in ASSETS:
             filename, mime = ASSETS[name]
             return self.reply(200, (ROOT / "web" / filename).read_bytes(), mime)
-        if name in {"allocation", "lots/next"}:
+        if name in {"allocation", "lots/next", "suppliers"}:
             # Forward only these read-only projections to the fixed local gateway.
             query = urlsplit(self.path).query
             url = self.server.data_url.removesuffix("data") + name + ("?" + query if query else "")
@@ -100,7 +106,7 @@ class Console(BaseHTTPRequestHandler):
                 return self.error_json(503, "SCO data is unavailable.")
         if name == "data":
             try:
-                with self.server.reader.open(self.server.data_url, timeout=15) as response:
+                with self.server.reader.open(self.server.data_url + "?" + urlsplit(self.path).query, timeout=15) as response:
                     data = json.load(response)
                 data["operatorOrder"] = self.server.order
                 return self.reply(200, json.dumps(data).encode())

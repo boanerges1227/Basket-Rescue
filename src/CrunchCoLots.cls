@@ -8,7 +8,8 @@ Parameter SnapshotDate = "2026-12-11";
 /// 在同一事务中校验并导入 120 条批次记录；重放时核对批次属性，保留已发生的库存和预留变化。
 ClassMethod ImportFile(path As %String = "") As %Integer
 {
-    if path="" { set path=##class(BasketRescue.Assets).DataFile("crunchco/productInventory.csv") }
+    set officialPath=##class(BasketRescue.Assets).DataFile("crunchco/productInventory.csv")
+    if path="" { set path=officialPath }
     set input=##class(%Stream.FileCharacter).%New()
     $$$ThrowOnError(input.LinkToFile(path))
     set header=$zstrip(input.ReadLine(),">",$char(13))
@@ -20,6 +21,12 @@ ClassMethod ImportFile(path As %String = "") As %Integer
     set depth=$tlevel,count=0
     try {
         tstart
+        // Replace membership atomically only when importing the bundled snapshot.
+        // 仅在导入随包官方文件时重建批次名单，任何一行失败则与库存一起回滚。
+        if path=officialPath {
+            &sql(DELETE FROM BasketRescue.OfficialLot)
+            if SQLCODE<0 { throw ##class(%Exception.SQL).CreateFromSQLCODE(SQLCODE,%msg) }
+        }
         while 'input.AtEnd {
             set line=$zstrip(input.ReadLine(),">",$char(13))
             if line="" { continue }
@@ -32,6 +39,10 @@ ClassMethod ImportFile(path As %String = "") As %Integer
                 throw ##class(%Exception.General).%New("Invalid CrunchCo quantity or expiry at row "_(count+2))
             }
             set seen(id)=1,count=count+1
+            if path=officialPath {
+                &sql(INSERT INTO BasketRescue.OfficialLot (LotUID) VALUES (:id))
+                if SQLCODE<0 { throw ##class(%Exception.SQL).CreateFromSQLCODE(SQLCODE,%msg) }
+            }
             set row=##class(SC.Data.ProductInventory).uidIndexOpen(id)
             if $isobject(row) {
                 // Verify stable lot attributes. Other workflows can consume or reserve the original quantity.
@@ -81,6 +92,13 @@ ClassMethod Eligibility(expiry As %String, asOf As %String, quantity As %Numeric
     if expiryDay<pickDay { quit "expired" }
     if expiryDay<=(pickDay+21) { quit "short-life" }
     quit stockReason
+}
+
+/// Expose the picker decision in native BI listings / 让原生看板明细与拣货查询使用同一个排除原因。
+ClassMethod ShippingReason(expiry As %String, quantity As %Numeric, reserved As %Numeric, unit As %String, reservedUnit As %String) As %String [ SqlProc ]
+{
+    set reason=..Eligibility(expiry,..#SnapshotDate,quantity,reserved,unit,reservedUnit,.available)
+    quit $select(reason="":"shippable",1:reason)
 }
 
 /// Find the earliest lot with free units after the inclusive 21-day shipping horizon.

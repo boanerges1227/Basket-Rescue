@@ -1,25 +1,23 @@
-# Basket Rescue
+# Basket Rescue 1.2.0 · Local Open Exchange listing draft
 
-**TL;DR** · Pick the earliest shippable CrunchCo lot and see which orders shelf life puts at risk. Basket Rescue uses native SCO inventory to explain skipped lots. A linked demo order turns a 40-unit shortfall into a transfer, first-expiring-first-out assembly and a traceable sales shipment.
+**TL;DR** · Track supplier delivery performance, find the earliest shippable CrunchCo lot, and open a humidity Issue for the warehouse. Follow a linked order through a 40-unit transfer to an actual 273-basket sales shipment in SCO.
 
-## What a reviewer can try
+## Five-minute review
 
-- Open the homepage and select Gingerbread Cookies. Inspect the 70-unit lot rejected at the 21-day boundary and the 93-unit lot recommended for picking. In the linked BR-LOT-001 example, 713 on hand yields only 233 eligible units. Transfer 40, pack 273 baskets and inspect the actual lot debits on the receipt.
-- Open the shared-stock replay and switch from the original supplier arrival to the delayed one. Compare fulfilled orders and freight, then expand an order to see which components it received.
-- Open a shortage for a 100-basket order. A 25-box transfer only covers 85 baskets. A timely 40-box transfer covers the entire order for CNY 80. A late truck misses assembly.
-- Start the local operator session and calculate a live quote. Confirm, ship the transfer, sign at A, assemble, and dispatch. The native SCO issue closes after receipt. The final record holds the SCO sales shipment ID.
+Start the source checkout with `./start.sh` and open the warehouse overview. For the posting steps start `./dispatch-session.py BR-LOT-001` and use the one-time operator link. [English instructions](../README.md) · [中文说明](../README.zh-CN.md)
 
-## Getting started
+1. See the outdoor humidity replay at LOC-WARE-001 and the resulting native SCO Issue. [Warehouse overview](media/warehouse-overview.png)
+2. Drill from six suppliers to a purchase order, its missing item and actual receipts. The weighted on-time-in-full result is 1,006 / 1,267, or 79.40%. [Supplier performance](media/suppliers.png)
+3. Check why the lot expiring on January 1 is excluded, then find 93 eligible units on January 4. [Lot rules](crunchco-lots.md)
+4. Receive the missing 40 units, assemble 273 baskets and dispatch. Follow the shipment identifier on the receipt. [Posted shipment](media/warehouse-shipment.png)
 
-Run `./start.sh` from the source directory using Docker with Compose. Open the local gateway printed by the script. The English and Chinese READMEs describe inventory initialization, event replay, IPM and the order-scoped operator session. The source distribution includes an English demo video and screenshots.
+## Distribution and bonus evidence
 
-**Stack:** InterSystems SCO CE 2026.1-1.7.3, ObjectScript, IRIS SQL, REST, native JavaScript and a local Python operator session. **License:** MIT for Basket Rescue; retained third-party notices accompany the gateway configuration and official dataset.
+Local release assets include `basket-rescue-1.2.0.tgz`, the source archive, `warehouse-walkthrough.mp4` and `SHA256SUMS`. The application's MIT license and the bundled third-party notices are included with the source. Bonus eligibility is determined by the contest organizers.
 
-## Bonus Table
-
-| Candidate item | Evidence in this distribution |
+| Candidate item | Evidence |
 |---|---|
-| Custom dataset | [Generated scenario and SCO field mapping](data-map.md) |
+| Custom dataset | [Synthetic orders, recipes and field mapping](data-map.md) |
 | Docker | [Compose quick start](../README.md) |
-| IPM | [IPM installation and verification](ipm.md) |
-| Demo video | [Shelf-life and fulfillment walkthrough](https://github.com/boanerges1227/Basket-Rescue/releases) |
+| IPM | [Package installation](ipm.md) |
+| Demo video | 39-second local MP4 walkthrough with selectable English captions and [shipment screenshot](media/warehouse-shipment.png) |

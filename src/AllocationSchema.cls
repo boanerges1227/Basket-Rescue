@@ -6,7 +6,9 @@ Class BasketRescue.AllocationSchema Extends %RegisteredObject
 /// 在试算和保存前核对场景结构、订单与配方引用、调拨库存和延迟时间，拒绝不一致的输入。
 ClassMethod Validate(spec As %DynamicObject)
 {
-    do ..Fields(spec,"scenarioId,version,destination,source,event,route,stock,recipes,orders")
+    set fields="scenarioId,version,destination,source,event,route,stock,recipes,orders"
+    if $isobject(spec) && spec.%IsDefined("network") { set fields=fields_",network" }
+    do ..Fields(spec,fields)
     for name="scenarioId","source","destination" { do ..Identifier(spec,name) }
     do ..Number(spec,"version",1)
     if spec.source=spec.destination { do ..Fail("Transfer warehouses must differ") }
@@ -31,6 +33,7 @@ ClassMethod Validate(spec As %DynamicObject)
     for name="onHand","reserved","departureMinute","transitMinutes","fixedFreightCNY","unitFreightCNY" { do ..Number(route,name) }
     if route.reserved>route.onHand { do ..Fail("Reserved quantity exceeds donor stock") }
     if 'spec.stock.%IsDefined(event.sku) || ('spec.stock.%IsDefined(route.sku)) { do ..Fail("Unknown supply component") }
+    if spec.%IsDefined("network") { do ..Network(spec) }
     set orders=spec.orders
     if '$isobject(orders) || ('orders.%IsA("%Library.DynamicArray")) { do ..Fail("Expected order array") }
     if (orders.%Size()<1)!(orders.%Size()>64) { do ..Fail("Expected 1 to 64 orders") }
@@ -43,6 +46,35 @@ ClassMethod Validate(spec As %DynamicObject)
         if 'spec.recipes.%IsDefined(order.basketType) { do ..Fail("Unknown basket recipe") }
         do ..Number(order,"baskets",1)
         for name="priority","carrierCutoffMinute","promisedMinute","assemblyMinutes","deliveryMinutes" { do ..Number(order,name) }
+    }
+}
+
+/// 验证每个供货仓独立的可调库存和各条线路。多条线路引用同一仓时共用该仓余额。
+ClassMethod Network(spec As %DynamicObject) [ Private ]
+{
+    set network=spec.network
+    do ..Fields(network,"donors,routes")
+    set donors=network.donors
+    if '$isobject(donors) || ('donors.%IsA("%Library.DynamicObject")) { do ..Fail("Expected donor balances by warehouse") }
+    if donors.%Size()>16 { do ..Fail("Expected at most 16 additional donors") }
+    set iter=donors.%GetIterator()
+    while iter.%GetNext(.source,.balances) {
+        do ..Key(source),..Map(balances,0)
+        if (source=spec.source)!(source=spec.destination) { do ..Fail("Duplicate or destination donor warehouse") }
+        set parts=balances.%GetIterator()
+        while parts.%GetNext(.sku,.qty) { if 'spec.stock.%IsDefined(sku) { do ..Fail("Unknown donor component") } }
+    }
+    set routes=network.routes
+    if '$isobject(routes) || ('routes.%IsA("%Library.DynamicArray")) { do ..Fail("Expected route array") }
+    if (routes.%Size()<1)!(routes.%Size()>32) { do ..Fail("Expected 1 to 32 additional routes") }
+    set iter=routes.%GetIterator(),seen("BR-BASE")=1
+    while iter.%GetNext(.index,.route) {
+        do ..Fields(route,"routeId,source,departureMinute,transitMinutes,fixedFreightCNY,unitFreightCNY")
+        do ..Identifier(route,"routeId"),..Identifier(route,"source")
+        if $data(seen(route.routeId)) { do ..Fail("Duplicate route ID") }
+        set seen(route.routeId)=1
+        if (route.source'=spec.source)&&('donors.%IsDefined(route.source)) { do ..Fail("Unknown route source") }
+        for name="departureMinute","transitMinutes","fixedFreightCNY","unitFreightCNY" { do ..Number(route,name) }
     }
 }
 

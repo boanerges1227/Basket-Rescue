@@ -1,2 +1,2 @@
 # Keep the verified upstream CSV bytes, including CRLF line endings.
-productInventory.csv -text
+*.csv -text whitespace=trailing-space,space-before-tab,cr-at-eol

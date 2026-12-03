@@ -46,17 +46,53 @@ ClassMethod Alternatives(spec As %DynamicObject, eta As %Integer) As %DynamicObj
 {
     set result={},result.wait=..Plan(spec,eta,0),result.transfer=..Plan(spec,eta,1)
     set result.recommendation=$select(result.transfer.wholeOrders>result.wait.wholeOrders:"transfer",1:"wait")
+    if spec.%IsDefined("network") {
+        set result.network=..Plan(spec,eta,1,1),baseline=result.%Get(result.recommendation),candidate=result.network
+        set better=(candidate.wholeOrders>baseline.wholeOrders)||((candidate.wholeOrders=baseline.wholeOrders)&&(candidate.freightCNY<baseline.freightCNY))
+        set result.recommendedStrategy=$select(better:"network",1:result.recommendation)
+    }
     quit result
+}
+
+/// 对同批订单分别测量原方案和增加多线路试算后的完整策略选择；不读写回执或库存。
+ClassMethod Benchmark(spec As %DynamicObject, iterations As %Integer = 100) As %DynamicObject
+{
+    do ##class(BasketRescue.AllocationSchema).Validate(spec)
+    if 'spec.%IsDefined("network") { do ##class(BasketRescue.AllocationSchema).Fail("Benchmark requires a network scenario") }
+    if (iterations<1)!(iterations>1000)!(iterations\1'=iterations) { do ##class(BasketRescue.AllocationSchema).Fail("Expected 1 to 1000 iterations") }
+    set baseline=##class(%DynamicObject).%FromJSON(spec.%ToJSON())
+    do baseline.%Remove("network")
+    set eta=spec.event.revisedMinute,original=..Alternatives(baseline,eta),extended=..Alternatives(spec,eta)
+    set originalPlan=original.%Get(original.recommendation),networkPlan=extended.%Get(extended.recommendedStrategy)
+    set r={},r.iterations=iterations,r.scenarioId=spec.scenarioId,r.orders=spec.orders.%Size()
+    set r.originalStrategy=original.recommendation,r.extendedStrategy=extended.recommendedStrategy
+    set r.originalWholeOrders=originalPlan.wholeOrders,r.extendedWholeOrders=networkPlan.wholeOrders,r.additionalWholeOrders=networkPlan.wholeOrders-originalPlan.wholeOrders
+    set r.originalFreightCNY=originalPlan.freightCNY,r.extendedFreightCNY=networkPlan.freightCNY,r.additionalFreightCNY=networkPlan.freightCNY-originalPlan.freightCNY
+    // 分别预热后交替执行，计时范围只含策略计算，不含 JSON 校验、回执、容器启动和网络传输。
+    set oldTime=0,newTime=0
+    for i=1:1:iterations {
+        set t=$ztimestamp,original=..Alternatives(baseline,eta),oldTime=oldTime+..Elapsed(t,$ztimestamp)
+        set t=$ztimestamp,extended=..Alternatives(spec,eta),newTime=newTime+..Elapsed(t,$ztimestamp)
+    }
+    set r.originalMeanMs=oldTime*1000/iterations,r.extendedMeanMs=newTime*1000/iterations
+    quit r
+}
+
+/// 将 IRIS 高精度日时钟差转换为秒，包含跨午夜的日期差。
+ClassMethod Elapsed(start As %String, finish As %String) As %Numeric [ Private ]
+{
+    quit (($piece(finish,",",1)-$piece(start,",",1))*86400)+($piece(finish,",",2)-$piece(start,",",2))
 }
 
 /// Allocate by latest assembly start, then descending priority, then ascending order ID.
 /// 先按最晚装配时间升序处理，再按优先级降序、订单号升序分配共享库存，最终只汇总可整单交付的订单。
-ClassMethod Plan(spec As %DynamicObject, eta As %Integer, transfer As %Boolean) As %DynamicObject [ Private ]
+ClassMethod Plan(spec As %DynamicObject, eta As %Integer, transfer As %Boolean, network As %Boolean = 0) As %DynamicObject [ Private ]
 {
     set route=spec.route,event=spec.event,arrival=route.departureMinute+route.transitMinutes
     set parts=spec.stock.%GetIterator()
     while parts.%GetNext(.sku,.value) { set local(sku)=value }
     set inbound(event.sku)=event.quantity,donor(route.sku)=$select(transfer:route.onHand-route.reserved,1:0)
+    if network { do ##class(BasketRescue.AllocationNetwork).Init(spec,.networkState) }
     set result={"wholeOrders":0,"onTimeBaskets":0,"transferUnits":0,"freightCNY":0,"orders":[]}
     set iter=spec.orders.%GetIterator()
     while iter.%GetNext(.idx,.order) {
@@ -74,7 +110,7 @@ ClassMethod Plan(spec As %DynamicObject, eta As %Integer, transfer As %Boolean) 
             for {
                 set id=$order(queue(latest,priority,id)) quit:id=""
                 set order=queue(latest,priority,id),recipe=spec.recipes.%Get(order.basketType)
-                set row=..Allocate(order,recipe,latest,eta,arrival,.local,.inbound,.donor,.taken)
+                set row=..Allocate(order,recipe,latest,eta,arrival,.local,.inbound,.donor,.taken,network,.networkState)
                 do result.orders.%Push(row)
                 if row.fulfilled {
                     set result.wholeOrders=result.wholeOrders+1,result.onTimeBaskets=result.onTimeBaskets+row.baskets
@@ -83,24 +119,30 @@ ClassMethod Plan(spec As %DynamicObject, eta As %Integer, transfer As %Boolean) 
             }
         }
     }
-    if result.transferUnits { set result.freightCNY=route.fixedFreightCNY+(route.unitFreightCNY*result.transferUnits) }
+    if network { do ##class(BasketRescue.AllocationNetwork).Finish(result,.networkState) }
+    elseif result.transferUnits { set result.freightCNY=route.fixedFreightCNY+(route.unitFreightCNY*result.transferUnits) }
     quit result
 }
 
 /// Stage component requirements for one order. Debit shared balances only when every component fits.
 /// 按配方逐项核对截点前可用的数量。整单齐套才扣减共享库存；缺任一组件则将全部库存留给后续订单。
-ClassMethod Allocate(order As %DynamicObject, recipe As %DynamicObject, deadline As %Integer, eta As %Integer, arrival As %Integer, ByRef local, ByRef inbound, ByRef donor, Output taken As %Integer) As %DynamicObject [ Private ]
+ClassMethod Allocate(order As %DynamicObject, recipe As %DynamicObject, deadline As %Integer, eta As %Integer, arrival As %Integer, ByRef local, ByRef inbound, ByRef donor, Output taken As %Integer, network As %Boolean, ByRef networkState) As %DynamicObject [ Private ]
 {
     set row={},row.orderId=order.orderId,row.basketType=order.basketType,row.baskets=order.baskets,row.priority=order.priority
     set row.latestAssemblyMinute=deadline,row.readyBaskets=order.baskets,row.components=[]
     set row.carrierCutoffMinute=order.carrierCutoffMinute,row.promisedMinute=order.promisedMinute
     set row.assemblyMinutes=order.assemblyMinutes,row.deliveryMinutes=order.deliveryMinutes
+    // 逐 SKU 选线受首单固定费影响，按键排序确保同一 JSON 对象调整属性顺序后仍可重放。
+    if network { set recipe=##class(%DynamicObject).%FromJSON(##class(BasketRescue.AllocationSchema).Canonical(recipe)) }
     set iter=recipe.%GetIterator(),reason="",taken=0
     while iter.%GetNext(.sku,.per) {
         set part={},part.sku=sku,part.perBasket=per,part.required=per*order.baskets
         set part.localAvailable=$select(deadline<0:0,1:local(sku))
         set part.supplierAvailable=$select(eta<=deadline:$get(inbound(sku)),1:0)
-        set part.transferAvailable=$select(arrival<=deadline:$get(donor(sku)),1:0)
+        if network {
+            set part.transferAvailable=##class(BasketRescue.AllocationNetwork).Available(sku,deadline,.networkState),part.transfers=[]
+        }
+        else { set part.transferAvailable=$select(arrival<=deadline:$get(donor(sku)),1:0) }
         set part.available=part.localAvailable+part.supplierAvailable+part.transferAvailable
         set part.shortage=$select(part.required>part.available:part.required-part.available,1:0)
         set possible=part.available\per
@@ -127,7 +169,11 @@ ClassMethod Allocate(order As %DynamicObject, recipe As %DynamicObject, deadline
         set part.fromSupplier=$select(qty<part.supplierAvailable:qty,1:part.supplierAvailable)
         if part.fromSupplier { set inbound(sku)=inbound(sku)-part.fromSupplier }
         set part.fromTransfer=qty-part.fromSupplier
-        if part.fromTransfer { set donor(sku)=donor(sku)-part.fromTransfer,taken=taken+part.fromTransfer }
+        if part.fromTransfer {
+            if network { set part.transfers=##class(BasketRescue.AllocationNetwork).Draw(sku,part.fromTransfer,deadline,.networkState) }
+            else { set donor(sku)=donor(sku)-part.fromTransfer }
+            set taken=taken+part.fromTransfer
+        }
         set part.allocated=part.required
     }
     set row.reason=$select(taken:"Complete by deadline using "_taken_" transferred units.",1:"Complete by deadline from destination stock and on-time inbound supply.")

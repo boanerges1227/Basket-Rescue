@@ -2,26 +2,39 @@
 
 English · [简体中文](README.zh-CN.md)
 
-**TL;DR** · Pick the earliest shippable CrunchCo lot and see which orders shelf life puts at risk. Basket Rescue uses native SCO inventory to explain skipped lots. A linked demo order turns a 40-unit shortfall into a transfer, first-expiring-first-out assembly and a traceable sales shipment.
+**Basket Rescue 1.2.0** connects three warehouse decisions in InterSystems Supply Chain Orchestrator. See which suppliers delivered in full by the requested date, pick a lot that meets shelf-life policy, and follow an outdoor humidity alert to its SCO Issue. A linked order lets you transfer 40 units and dispatch 273 baskets.
 
-## Start the complete demo
+## Five-minute warehouse walkthrough
 
-From the extracted source directory, run the commands below with Docker Compose and a POSIX shell. The first run pulls the SCO CE 2026.1-1.7.3 and Web Gateway images. Python 3.9+ is used for the local operator session. Keep Docker running during the walkthrough.
+Run from the source directory with Docker Compose, a POSIX shell and Python 3.9+. The first start downloads the images and initializes SCO. Start the operator session in a terminal and keep it open for the final step.
 
 ```sh
 ./start.sh
 ./dispatch-session.py BR-LOT-001
 ```
 
-Open the [local warehouse console](http://127.0.0.1:52873/basket-rescue/) to start with the official lot finder. The one-time URL printed by the second command opens the linked order with permission to post its movements. Re-running startup preserves posted actions and reloads the sample data idempotently. A new Compose project with fresh named volumes gives a new walkthrough.
-
-| Try it | What to look for |
+| Step | What to do |
 |---|---|
-| [CrunchCo lot finder](http://127.0.0.1:52873/basket-rescue/) | On the official December 11 inventory snapshot, gingerbread cookies (PART004) skip the lot expiring exactly 21 days later. The next eligible lot holds 93 units and expires January 4, 2027. |
-| [Shared-stock replay](http://127.0.0.1:52873/basket-rescue/#/risks/allocation) | Across four synthetic orders and three recipes, a delayed supplier drops waiting from three on-time orders to one. Four transferable units rescue a second order for CNY 48. Expand each order to inspect the allocation. |
-| [Risk orders](http://127.0.0.1:52873/basket-rescue/#/risks) and [execution log](http://127.0.0.1:52873/basket-rescue/#/records) | In the separate 100-basket scenario, compare 25 boxes, 40 timely boxes and 40 late boxes. Use the operator session to verify and reserve stock, receive, assemble and dispatch. |
+| 1. Open the warehouse | In the [warehouse overview](http://127.0.0.1:52873/basket-rescue/#/warehouse), check the open shortage count and the humidity Issue ID. The deterministic outdoor replay for Harrisburg shows 81% RH. |
+| 2. Find a missing delivery | Open [supplier performance](http://127.0.0.1:52873/basket-rescue/#/suppliers). Of 1,267 purchase orders due by December 11, 1,006 arrived in full on time (79.40%), 229 arrived late and 32 remained outstanding. Select SUP-0003 and open an outstanding purchase order to see the missing SKU and shipment evidence. |
+| 3. Inspect a lot | Open [PART004](http://127.0.0.1:52873/basket-rescue/#/lots/PART004). The January 1 lot holds 70 units with exactly 21 days left. Policy requires more than 21 days. The January 4 lot qualifies and holds 93 units. |
+| 4. Dispatch the order | Open the one-time URL from the terminal. Quote and confirm the 40-unit transfer, ship it, sign for it, assemble and dispatch. The receipt lists the picked lots and a sales shipment for 273 baskets. Reopening the same receipt shows the posted shipment. |
 
-[Watch the original 100-basket walkthrough · 3 min 18 sec](https://github.com/boanerges1227/Basket-Rescue/releases) · [Current lot finder](docs/media/shelf-home.png) · [Shared allocation screenshot](docs/media/shared-stock.png) · [Order comparison screenshot](docs/media/order-comparison.png) · [Posted receipt screenshot](docs/media/execution-receipt.png)
+The official inventory and purchasing data share the December 11, 2026 snapshot date. The transfer, sales order and replay weather readings are demo fixtures. Repeating startup preserves posted actions. [Warehouse overview](docs/media/warehouse-overview.png) · [Supplier results](docs/media/suppliers.png) · [Shipment receipt](docs/media/warehouse-shipment.png)
+
+[Weather replay, live observations and duty history](docs/humidity.md) · [Multi-route allocation benchmark](docs/allocation-benchmark.md)
+
+## Native SCO Analytics
+
+In namespace **SC**, open **Analytics → User Portal → Basket Rescue → Warehouse**. The expiry pivot groups 120 official lots into 8 expired (6.67%), 54 within the 21-day window (45.00%) and 58 later (48.33%). Drill into a window and SKU or select **Show selected lots** for the lot IDs and quantities. The SCO Business KPI `BasketRescueShortLifeLots` returns 54. Use the independent lot finder for the picking decision. [Native drill-through](docs/media/warehouse-drill.png) · [Supplier metric](docs/supplier-performance.md) · [Upgrade verification](docs/upgrade-1.2.md) · [Acceptance evidence](docs/acceptance.md)
+
+```sh
+./tests/warehouse.sh
+./tests/supplier.sh
+# Use a disposable acceptance volume: this test changes replay thresholds, issues and duty history.
+./tests/humidity.sh
+./allocation.sh benchmark
+```
 
 ## Follow one order from lot selection to shipment
 
@@ -33,7 +46,7 @@ Open the [local warehouse console](http://127.0.0.1:52873/basket-rescue/) to sta
 ./dispatch-session.py BR-LOT-001
 ```
 
-The order, second warehouse and transfer are synthetic. The receiving warehouse uses isolated copies of the official lots. The independent lot finder continues to show the original warehouse stock after dispatch. [Shelf-life walkthrough](https://github.com/boanerges1227/Basket-Rescue/releases) · [Lot finder](docs/media/shelf-home.png) · [Assembly lot trace](docs/media/shelf-picks.png)
+The order, second warehouse and transfer are synthetic. The receiving warehouse uses isolated copies of the official lots. The independent lot finder continues to show the original warehouse stock after dispatch. [Lot finder](docs/media/shelf-home.png) · [Assembly lot trace](docs/media/shelf-picks.png)
 
 ## Data, replay and verification
 
@@ -53,7 +66,7 @@ The planner ranks by the latest feasible assembly start, higher priority and the
 
 ## Local release and installation
 
-Build and install the IPM package from this checkout in a separate Compose project, or pass a prebuilt archive downloaded from [GitHub Releases](https://github.com/boanerges1227/Basket-Rescue/releases). By default its gateway uses port 52903. The installation guide includes separate native and x86-64 commands.
+Build and install the IPM package from this checkout in a separate Compose project, or pass a local prebuilt archive. By default its gateway uses port 52903. The installation guide includes separate native and x86-64 commands.
 
 ```sh
 ./install-ipm.sh
@@ -67,8 +80,8 @@ Build and install the IPM package from this checkout in a separate Compose proje
 |---|---|
 | Custom dataset | Four orders share three recipes across two warehouses. [Inputs and field mapping](docs/data-map.md) |
 | Docker | Start SCO, import the samples, create the issue and serve the console. [Startup script](start.sh) |
-| IPM | Install the packaged application in an independent SCO database. [IPM package](https://github.com/boanerges1227/Basket-Rescue/releases) |
-| Video | Follow the shelf-life decision, 40-unit rescue and recorded lot consumption in the browser. [Shelf-life rescue demo](https://github.com/boanerges1227/Basket-Rescue/releases) |
+| IPM | Install the packaged application in an independent SCO database. [Reproducible package builder](package-ipm.py) |
+| Video | Local release folder includes `warehouse-walkthrough.mp4`. [Final shipment screenshot](docs/media/warehouse-shipment.png) |
 
 ## Run the first order
 

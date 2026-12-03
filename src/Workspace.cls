@@ -8,6 +8,8 @@ XData UrlMap
 {
 <Routes>
   <Route Url="/" Method="GET" Call="Index"/>
+  <Route Url="/suppliers.js" Method="GET" Call="SupplierScript"/>
+  <Route Url="/suppliers" Method="GET" Call="Suppliers"/>
   <Route Url="/app.js" Method="GET" Call="Script"/>
   <Route Url="/styles.css" Method="GET" Call="Styles"/>
   <Route Url="/allocation" Method="GET" Call="Allocation"/>
@@ -35,6 +37,11 @@ ClassMethod Index() As %Status { quit ..Asset("index.html","text/html; charset=u
 
 /// Serve the browser navigation and views.
 ClassMethod Script() As %Status { quit ..Asset("app.js","application/javascript; charset=utf-8") }
+
+/// 提供采购绩效的只读下钻界面与数据。
+ClassMethod SupplierScript() As %Status { quit ..Asset("suppliers.js","application/javascript; charset=utf-8") }
+/// 读取正式采购数据的供应商、采购订单或商品明细。
+ClassMethod Suppliers() As %Status { quit ##class(BasketRescue.SupplierPerformance).Serve() }
 
 /// Serve the workspace stylesheet.
 ClassMethod Styles() As %Status { quit ..Asset("styles.css","text/css; charset=utf-8") }
@@ -68,7 +75,10 @@ ClassMethod Data() As %Status
     set %response.ContentType="application/json"
     do %response.SetHeader("Cache-Control","no-store")
     try {
-        set payload=..Snapshot()
+        set view=$get(%request.Data("view",1)),key=$get(%request.Data("key",1)),after=$get(%request.Data("after",1))
+        if (view'="")&&($listfind($listbuild("home","risks","records","receipt","orders","warehouse"),view)=0) { set %response.Status="400 Bad Request" write "{}" quit }
+        if ($length(key)>120)||($length(after)>120)||((view="records")&&(after'="")&&(after'?1.18N))||((view="receipt")&&(key'?1.18N)) { set %response.Status="400 Bad Request" write "{}" quit }
+        set payload=..Snapshot(view,key,after)
         do payload.%ToJSON()
     } catch problem {
         set %response.Status="500 Internal Server Error"
@@ -77,8 +87,8 @@ ClassMethod Data() As %Status
     quit $$$OK
 }
 
-/// Join open KPI issues to immutable order snapshots; compute comparisons using the CLI's decision engine.
-ClassMethod Snapshot() As %DynamicObject
+/// 关联缺料 Issue、订单与调拨凭据。列表按稳定游标分页，打开订单后计算备选运输方案。
+ClassMethod Snapshot(view As %String = "", key As %String = "", after As %String = "") As %DynamicObject
 {
     set data={}, data.risks=[], data.receipts=[]
     set spec=##class(BasketRescue.Transfer).Config()
@@ -93,42 +103,62 @@ ClassMethod Snapshot() As %DynamicObject
         set stock.onHand=+inventory.quantity,stock.reserved=+inventory.quantityReserved
         set data.stock=stock
     }
-    &sql(DECLARE risks CURSOR FOR SELECT uid, impactedObjectId, severity FROM SC_Data.Issue
-        WHERE triggerType='KPI' AND triggerObjectId='BasketRescueShortOrders'
-        AND impactedObjectType='SalesOrder' AND status='open' ORDER BY severity, impactedObjectId)
-    &sql(OPEN risks)
-    while SQLCODE=0 {
-        &sql(FETCH risks INTO :issueId,:orderId,:severity)
-        if SQLCODE'=0 { quit }
-        set row=##class(BasketRescue.Import).Inspect(orderId,1)
-        set row.issueId=issueId,row.severity=+severity,row.scenarios=[]
-        set orderSpec=##class(BasketRescue.Transfer).ForOrder(orderId,.inv)
-        if $isobject(orderSpec) {
-            set row.clock=orderSpec.clock,row.source=orderSpec.fromWarehouse, row.confirmMinute=orderSpec.webConfirmationMinute
-            do ##class(BasketRescue.Transfer).PreviewRoutes(orderSpec,inv)
-            set it=orderSpec.scenarios.%GetIterator()
-            while it.%GetNext(.i,.route) {
-                do row.scenarios.%Push(##class(BasketRescue.Dispatch).Compare(row,orderSpec,route))
-            }
-        }
-        do data.risks.%Push(row)
+    // 空参数保留原接口。网页使用定长游标分页，只在单据详情计算候选运输路线。
+    set condition=" FROM BasketRescue.OpenShortages WHERE 1=1"
+    set totals=##class(%SQL.Statement).%ExecDirect(,"SELECT COUNT(DISTINCT impactedObjectId) AS N"_condition)
+    if totals.%Next() { set data.openOrders=+totals.N }
+    set totals=##class(%SQL.Statement).%ExecDirect(,"SELECT COUNT(*) AS N, COUNT(DISTINCT CASE WHEN ShipmentUID IS NOT NULL AND DispatchMinute<=CutoffAtDispatch THEN OrderKey END) AS Saved FROM BasketRescue.Reservation")
+    if totals.%Next() { set data.receiptCount=+totals.N,data.savedOrders=+totals.Saved }
+    if view="warehouse" {
+        // 读取实际采购事实、SCO 气象告警及已构建立方体，不在页面中硬编码指标。
+        set data.suppliers=##class(BasketRescue.SupplierPerformance).Report("","",.code).suppliers
+        set mode=$select(key="live":"live",1:"replay")
+        set data.weather=##class(BasketRescue.Humidity).Report(mode)
+        set data.shortLife=^BasketRescueWarehouseSummary("shortLife")
+        quit data
     }
-    if SQLCODE<0 { throw ##class(%Exception.SQL).CreateFromSQLCODE(SQLCODE,%msg) }
-    &sql(CLOSE risks)
-
-    &sql(DECLARE receipts CURSOR FOR SELECT ID FROM BasketRescue.Reservation ORDER BY ID DESC)
-    &sql(OPEN receipts)
-    while SQLCODE=0 {
-        &sql(FETCH receipts INTO :id)
-        if SQLCODE'=0 { quit }
+    if view="receipt" {
+        set receipt=##class(BasketRescue.Reservation).%OpenId(key,0)
+        if $isobject(receipt) { set order=receipt.OrderKey } else { set order="" }
+    } else { set order=key }
+    if (view="")||(view="risks")||(view="orders")||(view="receipt") {
+        set sql="SELECT "_$select(view="risks":"TOP 26 ",1:"")_"impactedObjectId,MIN(uid) AS IssueId,MIN(severity) AS RiskLevel"_condition
+        set sql=sql_$select((view="risks")&&(after=""):"",(view="risks"):" AND impactedObjectId>?",view'="":" AND impactedObjectId=?",1:"")_" GROUP BY impactedObjectId ORDER BY impactedObjectId"
+        if (view="")||((view="risks")&&(after="")) { set rows=##class(%SQL.Statement).%ExecDirect(,sql) } else { set rows=##class(%SQL.Statement).%ExecDirect(,sql,$select(view="risks":after,1:order)) }
+        while rows.%Next() {
+            if (view="risks")&&(data.risks.%Size()=25) { set data.nextCursor=data.risks.%Get(24).orderId quit }
+            set orderId=rows.impactedObjectId,issueId=rows.IssueId,severity=rows.RiskLevel
+            set row=##class(BasketRescue.Import).Inspect(orderId,1)
+            set row.issueId=issueId,row.severity=+severity,row.scenarios=[]
+            set orderSpec=""
+            if (view="")||(view="orders") { set orderSpec=##class(BasketRescue.Transfer).ForOrder(orderId,.inv) }
+            if $isobject(orderSpec) {
+                set row.clock=orderSpec.clock,row.source=orderSpec.fromWarehouse, row.confirmMinute=orderSpec.webConfirmationMinute
+                do ##class(BasketRescue.Transfer).PreviewRoutes(orderSpec,inv)
+                set it=orderSpec.scenarios.%GetIterator()
+                while it.%GetNext(.i,.route) {
+                    do row.scenarios.%Push(##class(BasketRescue.Dispatch).Compare(row,orderSpec,route))
+                }
+            }
+            do data.risks.%Push(row)
+        }
+        if rows.%SQLCODE<0 { throw ##class(%Exception.SQL).CreateFromSQLCODE(rows.%SQLCODE,rows.%Message) }
+    }
+    if view="risks" { quit data }
+    set sql="SELECT "_$select(view="records":"TOP 26 ",1:"")_"ID FROM BasketRescue.Reservation"
+    set clause=$select(view="receipt":" WHERE ID=?",view="orders":" WHERE OrderKey=?",view="home":" WHERE OrderKey=?",view="records"&&(after'=""):" WHERE ID<?",1:"")
+    set sql=sql_clause_" ORDER BY ID DESC"
+    if clause="" { set rows=##class(%SQL.Statement).%ExecDirect(,sql) } else { set rows=##class(%SQL.Statement).%ExecDirect(,sql,$select(view="home":"BR-LOT-001",view="records":after,1:key)) }
+    while rows.%Next() {
+        if (view="records")&&(data.receipts.%Size()=25) { set data.nextCursor=data.receipts.%Get(24).reservationId quit }
+        set id=rows.ID
         set reservation=##class(BasketRescue.Reservation).%OpenId(id,0)
         set receipt=reservation.Receipt("confirmed")
         set plan=##class(BasketRescue.TransferPlan).%OpenId(reservation.PlanId,0)
         set receipt.clock=plan.ScenarioClock
         do data.receipts.%Push(receipt)
     }
-    if SQLCODE<0 { throw ##class(%Exception.SQL).CreateFromSQLCODE(SQLCODE,%msg) }
-    &sql(CLOSE receipts)
+    if rows.%SQLCODE<0 { throw ##class(%Exception.SQL).CreateFromSQLCODE(rows.%SQLCODE,rows.%Message) }
     quit data
 }
 }

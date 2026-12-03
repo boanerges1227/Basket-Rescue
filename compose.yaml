@@ -7,14 +7,29 @@ services:
     command: ["chown irisowner /external"]
     volumes:
       - sco-data:/external
+  weather:
+    image: containers.intersystems.com/intersystems/supplychainorchestrator-community:2026.1-1.7.3
+    entrypoint: ["python3", "-B", "/weather/server.py"]
+    environment:
+      HTTPS_PROXY: ${BASKET_WEATHER_HTTPS_PROXY:-}
+    volumes:
+      - ./weather:/weather:ro
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8080/health', timeout=2)"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
   sco:
     depends_on:
+      weather:
+        condition: service_healthy
       volume-init:
         condition: service_completed_successfully
     image: containers.intersystems.com/intersystems/supplychainorchestrator-community:2026.1-1.7.3
     hostname: sco
     environment:
       ISC_DATA_DIRECTORY: /external/dur
+      BASKET_WEATHER_LIVE: ${BASKET_WEATHER_LIVE:-0}
     volumes:
       - sco-data:/external
       - ./data:/basket/data:ro

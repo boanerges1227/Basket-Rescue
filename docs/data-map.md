@@ -47,3 +47,18 @@ WHERE l.salesOrderId = 'BR-DEMO-001' AND c.SKU = 'BR-CHOCOLATE';
 The hand-authored recipe starts with the round 100-basket commitment. Subtract 40 chocolate boxes for the late delivery and add 20 spare tea boxes to the required 200. At B, reserve 20 boxes for existing orders; on-hand values of 45 and 60 leave 25 or 40 movable. Hold freight at CNY 80 and vary transfer duration from 60 to 100 minutes to isolate the cutoff effect. `data/order.json` and `data/dispatch.json` encode those choices.
 
 `data/allocation.json` supplies a separate shared pool, multiple basket recipes and a versioned supplier ETA event. Both strategies start with the same opening balance. Preview leaves the ledger alone. Replay records the input and decision so reviewers can inspect the before/after whole-order counts, component allocations and the reason for each unfilled order.
+
+
+## Warehouse shelf-life dashboard
+
+The official CSV supplies the UID membership table `BasketRescue.OfficialLot`. Reimporting that file replaces membership in the inventory import transaction. The cube reads quantities and expiry from the matching `SC_Data.ProductInventory` rows. Synthetic copies have different UIDs even when they retain the original lot number. The snapshot is measured in Each. Rebuild facts after edits with `do ##class(BasketRescue.Install).RefreshWarehouse()` in SC.
+
+Window membership depends on the date. An absent or invalid date goes into `invalid-date`; zero stock and fully reserved lots still contribute one lot to their date window. All official lots form the percentage denominator. Shippable units use the lot finder's first blocking reason and are zero for any rejected lot, including unit mismatch. The read-only business KPI counts the short-life window. It creates no order issue.
+
+| Window on 2026-12-11 | Lots | Opening on hand (Each) | Opening shippable (Each) |
+|---|---:|---:|---:|
+| Before Dec 11 | 8 | 5,091 | 0 |
+| Dec 11 through Jan 1 inclusive | 54 | 64,569 | 0 |
+| Jan 2 onward | 58 | 53,123 | 53,123 |
+
+The lot listing and shelf-life hierarchy expose PART004 at the January 1 boundary. Its 70 units are on hand and cannot ship. Its January 4 lot has 93 shippable units at import.
