@@ -13,6 +13,18 @@
     openLineShare: 'Share of lines still open', orderAgeDays: 'Days since placement'
   };
 
+  // 语言变化时只更新尚未修改的默认草稿，保留用户手工填写的内容和输入焦点。
+  function localizeDraft(draft, lang) {
+    const previous = draft.dataset.defaultText;
+    const next = lang === 'zh-CN' ? draft.dataset.chinese : draft.dataset.english;
+    if (previous === undefined || draft.value === previous) draft.value = next;
+    draft.dataset.defaultText = next;
+  }
+  document.addEventListener('basket-language-change', event => {
+    const draft = document.querySelector('.forecast-screen textarea[data-english]');
+    if (draft) localizeDraft(draft, event.detail.lang);
+  });
+
   // 每个风险快照有独立深链，历史回放、浏览器后退和分享引用相同时点。
   function url(day, id) {
     const args = new URLSearchParams({date: day.asOf});
@@ -105,12 +117,15 @@
   function actions(root, o, day) {
     const contact = details('Contact supplier');
     const draft = make('textarea');
-    draft.readOnly = true;
     draft.rows = 5;
     draft.setAttribute('aria-label', 'Supplier follow-up draft');
-    draft.value = 'To ' + o.supplier + '\nPlease confirm delivery to ' + o.warehouse + ' for purchase order ' + o.order +
+    draft.dataset.english = 'To ' + o.supplier + '\nPlease confirm delivery to ' + o.warehouse + ' for purchase order ' + o.order +
       ' by ' + day.due + '. Outstanding as of ' + day.asOf + ': ' +
       o.lines.map(l => l.sku + ' ' + l.missing + ' ' + l.unit).join(', ') + '.';
+    draft.dataset.chinese = o.supplier + '，您好！\n请确认采购单 ' + o.order + ' 能否在 ' + day.due +
+      ' 前（含当日）送达 ' + o.warehouse + '。截至 ' + day.asOf + '，待收货品为' +
+      o.lines.map(l => l.sku + ' ' + l.missing + ' ' + (l.unit === 'Each' ? '件' : l.unit)).join('、') + '。';
+    localizeDraft(draft, document.documentElement.lang);
     const copy = make('button', 'Copy draft');
     copy.type = 'button';
     copy.onclick = async () => {
@@ -183,7 +198,7 @@
     } else {
       for (const factor of reasons.sort((a,b) => b.value-a.value).slice(0,2)) list.append(make('li', factor.text));
     }
-    const skuTable = grid('Missing at close · ' + day.asOf, ['SKU', 'Required', 'Received', 'Missing', 'Unit'],
+    const skuTable = grid('Missing at close · ' + day.asOf, ['SKU', 'Required', 'Quantity received', 'Missing', 'Unit'],
       o.lines.map(l => [l.sku, l.required, l.received, l.missing, l.unit]));
     body.append(list, skuTable, link('Open purchase and shipment records', '#/suppliers?' +
       new URLSearchParams({supplier: o.supplier, order: o.order})));
@@ -239,6 +254,7 @@
       dateLabel.append(select);
       const save = make('button', 'Download predictions');
       save.type = 'button';
+      save.title = 'Download CSV with English field names for data processing.';
       save.onclick = () => download(day, replay);
       bar.append(dateLabel, save);
       root.append(bar, make('p', 'End-of-day observation · Requested ' + day.due + ' · ' +
@@ -266,7 +282,9 @@
       root.append(comparison(replay));
       if (root.isConnected) document.title = 'Purchase risk forecast · Basket Rescue';
     } catch (error) {
-      root.append(make('p', error.message), link('Open latest forecast', '#/forecast'));
+      // 网络中断或无效 JSON 使用稳定文案，便于本地化错误提示。
+      const message = error instanceof TypeError || error instanceof SyntaxError ? 'Forecast data is unavailable.' : error.message;
+      root.append(make('p', message), link('Open latest forecast', '#/forecast'));
     }
   };
 })();

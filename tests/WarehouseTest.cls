@@ -17,11 +17,16 @@ ClassMethod CheckCell(measure As %String, window As %String, expected As %Numeri
 /// Exercise the actual saved library items and SQL listing / 验证可见性并执行真实下钻查询，防止看板缺失时误报通过。
 ClassMethod CheckDashboard()
 {
-    if ##class(%DeepSee.Dashboard.Utils).%DashboardExists("Basket Rescue/Warehouse.dashboard",.id)'=1 {
-        throw ##class(%Exception.General).%New("Warehouse dashboard missing or inaccessible")
-    }
-    if ##class(%DeepSee.UserLibrary.Utils).%FolderItemExists("Basket Rescue/Shelf life.pivot",.id)'=1 {
-        throw ##class(%Exception.General).%New("Shelf life pivot missing or inaccessible")
+    // 原生库应能找到两种语言的看板和全部六张透视表，检测安装遗漏或访问权限不一致。
+    for suffix="","-zh-CN" {
+        if ##class(%DeepSee.Dashboard.Utils).%DashboardExists("Basket Rescue/Warehouse"_suffix_".dashboard",.id)'=1 {
+            throw ##class(%Exception.General).%New("Warehouse dashboard missing or inaccessible "_suffix)
+        }
+        for name="Shelf life","Supplier delivery","Warehouse humidity" {
+            if ##class(%DeepSee.UserLibrary.Utils).%FolderItemExists("Basket Rescue/"_name_suffix_".pivot",.id)'=1 {
+                throw ##class(%Exception.General).%New("Warehouse pivot missing "_name_suffix)
+            }
+        }
     }
     set rs=##class(%DeepSee.ResultSet).%New()
     set query="DRILLTHROUGH SELECT [Measures].[%COUNT] ON 0 FROM BasketRescueWarehouse WHERE ([ShelfLife].[H1].[Window].&[short-life]) %LISTING [Lots]"
@@ -38,6 +43,20 @@ ClassMethod CheckDashboard()
     }
     if rows.%SQLCODE<0 { throw ##class(%Exception.SQL).CreateFromSQLCODE(rows.%SQLCODE,rows.%Message) }
     if (hits'=1)||(total'=54) { throw ##class(%Exception.General).%New("Warehouse drill-through failed") }
+    // 中文清单通过列别名访问，而批次标识和到期日数据保持一致。
+    set query=$replace(query,"%LISTING [Lots]","%LISTING [LotsZH]")
+    set query=$replace(query,"[ShelfLife]","[ShelfLifeZH]")
+    set rs=##class(%DeepSee.ResultSet).%New()
+    $$$ThrowOnError(rs.%PrepareMDX(query))
+    $$$ThrowOnError(rs.%Execute())
+    $$$ThrowOnError(rs.%GetListingResultSet(.rows,.fields))
+    set hits=0,total=0
+    while rows.%Next() {
+        set total=total+1
+        if (rows.%Get("批次编号")="d205327a-20e4-4eb7-a7a7-1fb601614e7a")&&(rows.%Get("物料编号")="PART004")&&(rows.%Get("可发状态")="临期（21 天内）") { set hits=hits+1 }
+    }
+    if rows.%SQLCODE<0 { throw ##class(%Exception.SQL).CreateFromSQLCODE(rows.%SQLCODE,rows.%Message) }
+    if (hits'=1)||(total'=54) { throw ##class(%Exception.General).%New("Chinese warehouse drill-through failed") }
 }
 
 /// Verify the snapshot after either installation path / 在源码或 IPM 初始化后核对批次及日期边界。

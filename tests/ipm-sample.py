@@ -15,9 +15,10 @@ def main():
     root = Path(__file__).resolve().parents[1]
     port = os.environ.get('BASKET_RESCUE_WEB_PORT', '52903')
     base = f'http://127.0.0.1:{port}/basket-rescue/'
-    for route, name in [('', 'index.html'), ('app.js', 'app.js'), ('suppliers.js', 'suppliers.js'), ('styles.css', 'styles.css'),
-                        ('command.js', 'command.js'), ('command.css', 'command.css'),
-                        ('lifecycle.js', 'lifecycle.js'), ('forecast.js', 'forecast.js')]:
+    assets = ('index.html', 'app.js', 'suppliers.js', 'styles.css', 'command.js', 'command.css',
+              'lifecycle.js', 'forecast.js', 'i18n.js', 'i18n-command.js', 'i18n-purchase.js', 'i18n-warehouse.js')
+    for name in assets:
+        route = '' if name == 'index.html' else name
         with urlopen(base + route, timeout=15) as response:
             assert response.read() == (root / 'web' / name).read_bytes(), name
     with urlopen(base + 'forecast-data', timeout=15) as response:

@@ -6,6 +6,12 @@ The Basket Rescue archive contains the ObjectScript application, browser assets,
 
 From the matching checkout run `./install-ipm.sh /path/to/basket-rescue-1.3.0.tgz`, or omit the filename to build locally. Use `COMPOSE_PROJECT_NAME` and `BASKET_RESCUE_WEB_PORT` to select a dedicated project and free loopback port. The root URL now opens the rescue command center. Each order URL contains the selected order ID. The archive includes the browser assets, training-independent forecast replay, case history and ETA observation classes. [1.3 acceptance](acceptance-1.3.md)
 
+### Bilingual warehouse dashboard
+
+The current checkout includes English and Simplified Chinese workspace assets and native warehouse dashboards. Use the language buttons in the workspace header or the language control on the first native BI widget. Each dashboard opens its own localized lot listing and links back to the workspace in the selected language. The SCO login and portal toolbar follow the platform configuration.
+
+On an existing installation, compile the updated cube and library classes, then rebuild `BasketRescueWarehouse`, `BasketRescueSupplier` and `BasketRescueHumidity`. The standard sample installer builds these cubes. For BI users with explicit SQL permissions, the Chinese lot listing uses the same inventory and cube reads as the English listing, plus execute access to the read-only function `BasketRescue.BILabels_Chinese`. Both listings call `BasketRescue.CrunchCoLots_ShippingReason`.
+
 ## Install the historical 1.2.0 release
 
 From the matching 1.2.0 source directory, run the following. The source distribution includes the weather adapter used by the Compose project. SCO loads its classes, official data and web assets from the IPM archive.

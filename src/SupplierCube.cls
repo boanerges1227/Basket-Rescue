@@ -1,5 +1,5 @@
 /// 以采购单为事实粒度，支持按供应商逐层查看采购单，以及到期、准时、迟到、欠交和未来订单。
-Class BasketRescue.SupplierCube Extends %DeepSee.CubeDefinition [ DependsOn = BasketRescue.SupplierOrder ]
+Class BasketRescue.SupplierCube Extends %DeepSee.CubeDefinition [ DependsOn = (BasketRescue.SupplierOrder, BasketRescue.BILabels) ]
 {
 XData Cube [ XMLNamespace = "http://www.intersystems.com/deepsee" ]
 {
@@ -8,6 +8,10 @@ XData Cube [ XMLNamespace = "http://www.intersystems.com/deepsee" ]
     <level name="Supplier" sourceProperty="Supplier"/><level name="Order" sourceProperty="OrderUID"/>
   </hierarchy></dimension>
   <dimension name="Outcome"><hierarchy name="H1"><level name="Status" sourceProperty="Outcome"/></hierarchy></dimension>
+  <dimension name="SupplierZH" displayName="供应商"><hierarchy name="H1">
+    <level name="Supplier" displayName="供应商" sourceProperty="Supplier"/>
+    <level name="Order" displayName="采购单编号" sourceProperty="OrderUID"/>
+  </hierarchy></dimension>
   <measure name="Due" sourceExpression='%source.Outcome&#39;="future"' aggregate="SUM"/>
   <measure name="OnTime" sourceExpression='%source.Outcome="on-time"' aggregate="SUM"/>
   <measure name="Late" sourceExpression='%source.Outcome="late"' aggregate="SUM"/>
@@ -15,6 +19,8 @@ XData Cube [ XMLNamespace = "http://www.intersystems.com/deepsee" ]
   <measure name="Future" sourceExpression='%source.Outcome="future"' aggregate="SUM"/>
   <calculatedMember dimension="Measures" name="OnTimePct" displayName="On-time in-full (%)" valueExpression="100*[Measures].[OnTime]/[Measures].[Due]" formatString="0.00"/>
   <listing name="Orders" listingType="table" fieldList="Supplier,OrderUID,Warehouse,Requested,Outcome"/>
+  <!-- 中文明细沿用采购单原始编号，交付结果显示对应的中文状态。 -->
+  <listing name="OrdersZH" displayName="采购单明细" listingType="table" fieldList="Supplier AS 供应商,OrderUID AS 采购单编号,Warehouse AS 仓库,Requested AS 要求到货日,(BasketRescue.BILabels_Chinese(source.Outcome)) AS 交付结果"/>
 </cube>
 }
 }

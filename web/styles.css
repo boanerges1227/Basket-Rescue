@@ -617,3 +617,17 @@ summary::marker {color:var(--teal)}
   .top {flex-wrap:wrap}
   .spread,.taskline {flex-wrap:wrap}
 }
+
+/* 桌面语言选择紧随环境标签，窄屏放在品牌同一行，给导航保留独立滚动空间。 */
+.header-tools {display:flex; align-items:center; gap:12px; margin-left:auto; flex:none}
+.language-picker {display:inline-flex; border:1px solid var(--control-border); border-radius:8px; padding:2px}
+.language-picker button {background:transparent; color:var(--muted); border:0; border-radius:5px; padding:5px 8px; font-size:12px}
+.language-picker button[aria-pressed="true"] {background:#244348; color:var(--teal)}
+.language-picker button:hover {color:var(--ink)}
+:lang(zh-CN) h1,:lang(zh-CN) h2 {letter-spacing:normal}
+@media (max-width:930px) {
+  .header-tools .env {display:none}
+}
+@media (max-width:760px) {
+  .header-tools {order:1}
+}

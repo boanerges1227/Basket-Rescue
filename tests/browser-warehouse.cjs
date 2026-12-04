@@ -10,7 +10,7 @@ async function verifyWarehouse() {
   const dashboard = origin + '/csp/sc/_DeepSee.UserPortal.DashboardViewer.zen?DASHBOARD=Basket%20Rescue/Warehouse.dashboard';
   const browser = await chromium.launch({ channel: 'chrome' });
   try {
-    const page = await browser.newPage({ viewport: { width: 1280, height: 760 } });
+    const page = await browser.newPage({ locale:'en-US', viewport: { width: 1280, height: 760 } });
     await page.goto(dashboard);
     await page.locator('input[type=password]').fill(password);
     await page.locator('input[type=text]').first().fill(user);
@@ -36,6 +36,26 @@ async function verifyWarehouse() {
       assert.equal(await row.getByRole('cell', { name: value, exact: true }).count(), 1);
     }
     assert.equal(await page.getByRole('cell', { name: 'short-life', exact: true }).count(), 54);
+    // 在原生看板内切换语言后，用相同的计数和批号核对中文 KPI、明细和返回工作台的语言。
+    await page.goto(dashboard);
+    await page.getByRole('button',{name:'中文',exact:true}).click();
+    const chineseDashboard = dashboard.replace('Warehouse.dashboard','Warehouse-zh-CN.dashboard');
+    await page.waitForURL(chineseDashboard);
+    await page.getByRole('rowheader',{name:'临期（21 天内）',exact:true}).waitFor();
+    const chineseKpi = page.getByRole('columnheader',{name:'未结缺料订单',exact:true}).locator('xpath=ancestor::table[1]');
+    assert.deepEqual((await chineseKpi.locator('tr').last().getByRole('cell').allTextContents()).map(Number),kpiCells.map(Number));
+    await page.getByRole('cell',{name:'54',exact:true}).click();
+    await page.getByRole('button',{name:'查看选中批次'}).click();
+    await page.getByRole('columnheader',{name:'批次编号',exact:true}).waitFor();
+    await lot.waitFor();
+    assert.equal(await page.getByRole('cell',{name:'临期（21 天内）',exact:true}).count(),54);
+    await page.goto(chineseDashboard);
+    await page.getByRole('button',{name:'查询 PART004 批次'}).click();
+    await page.locator('.lot-grid').waitFor();
+    if (await page.locator('html').getAttribute('lang') !== 'zh-CN') throw Error('Chinese BI link lost the language preference');
+    await page.goto(chineseDashboard);
+    await page.getByRole('button',{name:'English',exact:true}).click();
+    await page.waitForURL(dashboard);
     // 每个操作按钮都必须抵达对应的业务路由；包括批次 SKU 和发运凭据。
     for (const [name, path] of [
       ['Find PART004 lot', 'lots/PART004'], ['Purchase orders and receipts', 'suppliers'],
@@ -43,9 +63,9 @@ async function verifyWarehouse() {
     ]) {
       await page.goto(dashboard);
       await page.getByRole('button', { name, exact: true }).click();
-      await page.waitForURL(origin + '/basket-rescue/#/' + path);
+      await page.waitForURL(u => u.origin === origin && u.pathname === '/basket-rescue/' && u.hash === '#/' + path);
     }
-    console.log('PASS: native BI inventory, supplier, rescue counts, 54-row listing, boundary lot and five action links');
+    console.log('PASS: English and Chinese native BI, KPI counts, 54-row drilldown, boundary lot and language-aware action links');
   } finally {
     await browser.close();
   }

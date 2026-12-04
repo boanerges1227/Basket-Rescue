@@ -6,9 +6,13 @@
   let selectedScenario = 'on-time';
   const escape = value => String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
   const key = encodeURIComponent;
-  const sku = id => String(id).replace(/^BR-/, '').toLowerCase().replace(/-/g, ' ');
+  // 内置演示物料显示简名，其余货号原样呈现，切换语言后仍能核对原始编号。
+  const literal = value => `<span translate="no">${escape(value)}</span>`;
+  const skuNames = new Map([['BR-CHOCOLATE','chocolate'],['BR-TEA','tea'],['BR-RIBBON','ribbon'],['BR-LOT-PART004','lot part004']]);
+  const skuLabel = id => skuNames.has(id) ? `<span>${skuNames.get(id)}</span>` : literal(id);
   const metrics = pairs => `<div class="stats">${pairs.map(([k,v])=>`<div class="metric"><span>${escape(k)}</span><strong>${escape(v)}</strong></div>`).join('')}</div>`;
-  const facts = pairs => `<dl class="kv">${pairs.map(([k,v])=>`<dt>${escape(k)}</dt><dd>${escape(v)}</dd>`).join('')}</dl>`;
+  // 原生编号及人工录入的数据按原文展示，字段名称和业务状态仍随界面语言切换。
+  const facts = pairs => `<dl class="kv">${pairs.map(([k,v,verbatim])=>`<dt>${escape(k)}</dt><dd${verbatim ? ' translate="no"' : ''}>${escape(v)}</dd>`).join('')}</dl>`;
   const panel = (title, body) => `<section class="panel"><div class="panelhead"><h2>${escape(title)}</h2></div><div class="pad">${body}</div></section>`;
   const receiptLink = r => `<a class="btn primary" href="#/records/${key(r.reservationId)}">View receipt #${escape(r.reservationId)} →</a>`;
   const compareLink = r => `<a class="btn primary" href="#/orders/${key(r.orderId)}">Compare plans →</a>`;
@@ -36,11 +40,11 @@
 
   // Render each open issue against the quantities frozen when the sales order was imported.
   function riskList() {
-    const queue = model.risks.map(r => `<article class="item"><div class="spread"><a class="order" href="#/orders/${key(r.orderId)}">${escape(r.orderId)}</a><span class="tag warn">Open · Severity ${escape(r.severity)}</span></div>
-      ${r.shortages.map(g=>`<p>${escape(g.warehouse)} · Short <strong>${escape(g.missing)} units</strong> of ${escape(sku(g.sku))}</p><progress aria-label="Available units out of required units" value="${Number(g.available)}" max="${Number(g.required)}"></progress><small class="quiet">${escape(g.available)} available / ${escape(g.required)} required</small>`).join('')}
+    const queue = model.risks.map(r => `<article class="item"><div class="spread"><a class="order" translate="no" href="#/orders/${key(r.orderId)}">${escape(r.orderId)}</a><span class="tag warn">Open · Severity ${escape(r.severity)}</span></div>
+      ${r.shortages.map(g=>`<p>${literal(g.warehouse)} · <span>Short</span> <strong>${escape(g.missing)} units</strong> of ${skuLabel(g.sku)}</p><progress aria-label="Available units out of required units" value="${Number(g.available)}" max="${Number(g.required)}"></progress><small class="quiet">${escape(g.available)} available / ${escape(g.required)} required</small>`).join('')}
       <div class="taskline"><span class="small">${escape(r.basketsOrdered)} baskets ordered</span>${compareLink(r)}</div></article>`).join('');
     const stock = model.stock;
-    const stockPanel = stock ? panel('Source warehouse stock', `<h3>${escape(stock.warehouse)} · ${escape(sku(stock.sku))}</h3><p class="small">Current SCO inventory</p>${facts([['On hand',stock.onHand],['Reserved',stock.reserved],['Available to transfer',stock.onHand-stock.reserved]])}`) : '';
+    const stockPanel = stock ? panel('Source warehouse stock', `<h3>${literal(stock.warehouse)} · ${skuLabel(stock.sku)}</h3><p class="small">Current SCO inventory</p>${facts([['On hand',stock.onHand],['Reserved',stock.reserved],['Available to transfer',stock.onHand-stock.reserved]])}`) : '';
     return heading('Risk orders','Holiday basket orders with an open component shortage.') + riskNavigation('risks') +
       metrics([['Open risk orders',model.openOrders],['Baskets on this page',model.risks.reduce((n,r)=>n+r.basketsOrdered,0)],['Orders shipped by cutoff',model.savedOrders]]) +
       `<div class="grid"><section class="panel"><div class="panelhead"><h2>Shortage alerts</h2><span class="tag">${model.openOrders} open</span></div>${queue||empty('No open shortage alerts.')}</section><div>${stockPanel}${panel('Execution log',model.receiptCount?`<a href="#/records">Browse ${model.receiptCount} saved transfer receipt${model.receiptCount===1?'':'s'} →</a>`:'No transfers have been confirmed.')}</div></div>`;
@@ -58,9 +62,9 @@
       makeRow('Additional freight',`CNY ${result.wait.freightCNY}`,`CNY ${result.transfer.freightCNY}`)].join('')}</tbody></table>`;
     const detail = result.transfer.orders.map(order => {
       const parts = order.components.map(part =>
-        `<tr><td>${escape(part.sku)}</td><td>${escape(part.required)}</td><td>${escape(part.fromLocal)}</td><td>${escape(part.fromSupplier)}</td><td>${escape(part.fromTransfer)}</td><td>${escape(part.allocated)}</td></tr>`).join('');
-      return `<details class="item"><summary><strong>${escape(order.orderId)}</strong> · ${escape(order.baskets)} baskets · ${order.fulfilled ? 'Covered' : 'At risk'}</summary>
-        <p>Priority ${escape(order.priority)} · latest assembly +${escape(order.latestAssemblyMinute)} min · ${escape(order.reason)}</p>
+        `<tr><td translate="no">${escape(part.sku)}</td><td>${escape(part.required)}</td><td>${escape(part.fromLocal)}</td><td>${escape(part.fromSupplier)}</td><td>${escape(part.fromTransfer)}</td><td>${escape(part.allocated)}</td></tr>`).join('');
+      return `<details class="item"><summary><strong translate="no">${escape(order.orderId)}</strong> · <span>${escape(order.baskets)} baskets</span> · <span> ${order.fulfilled ? 'Covered' : 'At risk'}</span></summary>
+        <p><span>Priority ${escape(order.priority)}</span> · <span>latest assembly +${escape(order.latestAssemblyMinute)} min</span> · <span>${escape(order.reason)}</span></p>
         <div class="scroll"><table class="data"><thead><tr><th>Component</th><th>Required</th><th>Local</th><th>Inbound</th><th>Transfer</th><th>Allocated</th></tr></thead><tbody>${parts}</tbody></table></div></details>`;
     }).join('');
     return `<section class="panel"><div class="panelhead"><h2>Strategy comparison</h2></div><div class="tabs">
@@ -68,7 +72,7 @@
       <button data-arrival="after" aria-pressed="${!original}">Delayed ETA · +${escape(replay.revisedMinute)} min</button></div>
       <div class="scroll">${scorecard}</div><div class="pad"><strong>Recommendation · ${winner}</strong></div></section>
       <section class="panel"><div class="panelhead"><h2>Order allocation with transfer</h2></div>${detail}</section>
-      ${panel('Supplier event',facts([['Scenario',replay.scenarioId],['Version',replay.version],['Event ID',replay.eventId],['History',replay.recorded?'Recorded':'Preview']]))}`;
+      ${panel('Supplier event',facts([['Scenario',replay.scenarioId,true],['Version',replay.version],['Event ID',replay.eventId,true],['History',replay.recorded?'Recorded':'Preview']]))}`;
   }
 
   // Update only the active view when a request finishes after a navigation or refresh.
@@ -103,10 +107,10 @@
     const lot = result.lot;
     const pick = lot ? panel('Next eligible lot',
       `<p class="pick-qty"><strong>${escape(lot.available)}</strong> ${escape(lot.unit)}</p>` +
-      facts([['Expires',lot.expiresOn],['Warehouse',lot.warehouse],['Lot ID',lot.lotId]]))
+      facts([['Expires',lot.expiresOn],['Warehouse',lot.warehouse,true],['Lot ID',lot.lotId,true]]))
       : panel('No eligible lot',`<p>No stocked lot qualifies for ${escape(result.item)} on ${escape(result.asOf)}.</p>`);
     const skipped = result.skipped || [];
-    const rows = skipped.map(entry => `<tr><td>${escape(entry.expiresOn || '—')}<small class="id">${escape(entry.lotId)}</small></td>
+    const rows = skipped.map(entry => `<tr><td>${escape(entry.expiresOn || '—')}<small class="id" translate="no">${escape(entry.lotId)}</small></td>
       <td>${escape(entry.available)} ${escape(entry.unit)}</td><td>${escape(lotReasons[entry.reason] || entry.reason)}</td></tr>`).join('');
     return `<div class="lot-grid"><div>${pick}</div><section class="panel"><div class="panelhead"><h2>Skipped lots</h2><span class="tag">${skipped.length}</span></div>
       ${rows ? '<div class="scroll"><table class="data"><thead><tr><th>Expiry / lot ID</th><th>Free stock</th><th>Reason</th></tr></thead><tbody>'+rows+'</tbody></table></div>' : empty('No lots were skipped.')}
@@ -129,7 +133,7 @@
     if (!order) return '';
     const receipt = model.receipts.find(r=>r.orderId===order.orderId);
     return panel('Shelf-life check · '+order.orderId,
-      `<p class="small">Packing date ${escape(order.asOf)} · ${escape(order.warehouse)}. Current balances in copied CrunchCo lots, including simulated transfers.</p>`+
+      `<p class="small"><span>Packing date ${escape(order.asOf)}</span> · ${literal(order.warehouse)}. <span>Current balances in copied CrunchCo lots, including simulated transfers.</span></p>`+
       facts([['On hand',order.onHand],['Excluded from packing',order.excluded],['Eligible for packing',order.eligible],['Order requires',order.required],['Already consumed',order.consumed],['Still short',order.shortfall]])+
       (link ? `<p>${receipt ? receiptLink(receipt) : `<a class="btn primary" href="#/orders/${key(order.orderId)}">Compare rescue plans →</a>`}</p>` : ''));
   }
@@ -181,9 +185,9 @@
   // 按装配事务保存的拣货明细显示到期顺序和批次余量。
   function batchTrace(receipt) {
     if (!receipt.sourceLotId) return '';
-    const source = facts([['Transferred lot',receipt.sourceLotId],['Transfer lot expiry',receipt.sourceLotExpiresAt]]);
+    const source = facts([['Transferred lot',receipt.sourceLotId,true],['Transfer lot expiry',receipt.sourceLotExpiresAt]]);
     const picks = receipt.lotPicks || [];
-    const rows = picks.map(p => `<tr><td>${escape(p.expiresAt)}<small class="id">${escape(p.lotId)}</small></td><td>${escape(p.quantity)}</td><td>${escape(p.remaining)}</td></tr>`).join('');
+    const rows = picks.map(p => `<tr><td>${escape(p.expiresAt)}<small class="id" translate="no">${escape(p.lotId)}</small></td><td>${escape(p.quantity)}</td><td>${escape(p.remaining)}</td></tr>`).join('');
     return panel('Lot trace', source + (rows ? `<h3 class="trace-title">Assembly picks · earliest expiry first</h3><div class="scroll"><table class="data">
       <thead><tr><th scope="col">Expiry / picked lot</th><th scope="col">Used</th><th scope="col">Left</th></tr></thead><tbody>${rows}</tbody></table></div>` : ''));
   }
@@ -198,7 +202,7 @@
     if (!r) return missing('Open risk order not found.');
     const s = r.scenarios.find(item=>item.scenario===selectedScenario) || r.scenarios[0];
     const intro = back('#/risks','Risk orders') + heading(r.orderId,'Order plan comparison · '+r.basketsOrdered+' baskets');
-    const alert = panel('Open shortage',r.shortages.map(g=>`<p>${escape(g.warehouse)} needs <strong>${escape(g.missing)} more units</strong> of ${escape(sku(g.sku))}.</p>`).join('')+`<small class="id">SCO issue ${escape(r.issueId)}</small>`);
+    const alert = panel('Open shortage',r.shortages.map(g=>`<p>${literal(g.warehouse)} <span>needs</span> <strong>${escape(g.missing)} more units</strong> of ${skuLabel(g.sku)}.</p>`).join('')+`<small class="id">SCO issue ${escape(r.issueId)}</small>`);
     const shelf = model.shelfOrder?.orderId===id ? shelfOrderCard(model.shelfOrder,false) : '';
     const record = executionPanel(r, s, receipt);
     if (!s) return intro+alert+panel('Plan comparison','No dispatch scenario is configured for this order.')+record;
@@ -342,14 +346,14 @@
 
   // Open receipts by their persisted IDs so refreshing or sharing a deep link preserves the selection.
   function recordsView(id) {
-    const links = model.receipts.map(r=>`<article class="item"><div class="spread"><strong class="order">${escape(r.orderId)}</strong><span class="tag good">${escape(r.stage)}</span></div><p>${escape(r.fromWarehouse)} → ${escape(r.toWarehouse)} · ${escape(r.quantity)} units</p>${receiptLink(r)}</article>`).join('');
+    const links = model.receipts.map(r=>`<article class="item"><div class="spread"><strong class="order" translate="no">${escape(r.orderId)}</strong><span class="tag good">${escape(r.stage)}</span></div><p>${escape(r.fromWarehouse)} → ${escape(r.toWarehouse)} · ${escape(r.quantity)} units</p>${receiptLink(r)}</article>`).join('');
     if (!id) return heading('Execution log','Confirmed warehouse reservations and their dispatch decisions.')+`<section class="panel"><div class="panelhead"><h2>Transfer receipts</h2><span class="tag">${model.receiptCount} saved</span></div>${links||empty('No confirmed transfers yet.')}</section>`;
     const r = model.receipts.find(item=>String(item.reservationId)===id);
     if (!r) return missing('Transfer receipt not found.');
     const risk = model.risks.find(item=>item.orderId===r.orderId);
     return back('#/records','Execution log')+heading('Transfer receipt #'+r.reservationId,`${r.orderId} · Plan ${r.planId} · ${r.sku}`)+
       metrics([['Transfer quantity',r.quantity],['Additional freight',`CNY ${r.freightCNY}`],['Execution status',r.stage]])+
-      `<div class="grid"><div>${orderShippingPanel(r)}${batchTrace(r)}${movementPanel(r,risk)}<section class="panel receipt"><div class="panelhead"><h2>Reservation details</h2><span class="tag good">Confirmed</span></div><div class="pad">${facts([['From warehouse',r.fromWarehouse],['To warehouse',r.toWarehouse],['Reserved before',r.reservedBefore],['Reserved after',r.reservedAfter],['Recorded at (UTC)',r.recordedUTC]])}</div></section>${panel('Recorded decision',`<p class="reason">${escape(r.note)}</p>`)}</div><div>${panel('Scenario timeline',`<ol class="timeline">${[[r.confirmedMinute,'Reservation confirmed'],[r.latestDepartureMinute,'Latest departure'],[r.arrivalMinute,'Expected arrival at A']].map(([t,l])=>`<li><time>${escape(timeAt(r.clock,t))}</time>${escape(l)}</li>`).join('')}</ol><p class="small">${escape(r.clock)}</p>`)}${risk?panel('Related risk order',`<p class="order">${escape(risk.orderId)}</p>${compareLink(risk)}`):''}</div></div>`;
+      `<div class="grid"><div>${orderShippingPanel(r)}${batchTrace(r)}${movementPanel(r,risk)}<section class="panel receipt"><div class="panelhead"><h2>Reservation details</h2><span class="tag good">Confirmed</span></div><div class="pad">${facts([['From warehouse',r.fromWarehouse,true],['To warehouse',r.toWarehouse,true],['Reserved before',r.reservedBefore],['Reserved after',r.reservedAfter],['Recorded at (UTC)',r.recordedUTC]])}</div></section>${panel('Recorded decision',`<p class="reason">${escape(r.note)}</p>`)}</div><div>${panel('Scenario timeline',`<ol class="timeline">${[[r.confirmedMinute,'Reservation confirmed'],[r.latestDepartureMinute,'Latest departure'],[r.arrivalMinute,'Expected arrival at A']].map(([t,l])=>`<li><time>${escape(timeAt(r.clock,t))}</time>${escape(l)}</li>`).join('')}</ol><p class="small">${escape(r.clock)}</p>`)}${risk?panel('Related risk order',`<p class="order" translate="no">${escape(risk.orderId)}</p>${compareLink(risk)}`):''}</div></div>`;
   }
 
   // Keep missing and closed records recoverable through ordinary browser navigation.
@@ -359,14 +363,18 @@
   function humidityHistory(weather) {
     const metrics = weather.metrics || {};
     const events = (weather.history || []).map(episode => {
-      const log = (episode.events || []).map(event =>
-        `<li>${escape(event.utc)} · ${escape(event.action)} · ${escape(event.actor)} ${escape(event.note || '')}</li>`).join('');
-      return `<p><strong>${escape(episode.issueId)}</strong></p><ul>${log}</ul>`;
+      // 系统恢复说明可翻译，交接人员、接手人和人工填写的备注均保留原文。
+      const log = (episode.events || []).map(event => {
+        const note = event.actor === 'SCO' && event.action === 'recovered'
+          ? `<span>${escape(event.note)}</span>` : literal(event.note);
+        return `<li>${escape(event.utc)} · <span>${escape(event.action)}</span> · ${literal(event.actor)} ${note}</li>`;
+      }).join('');
+      return `<p><strong translate="no">${escape(episode.issueId)}</strong></p><ul>${log}</ul>`;
     }).join('');
     const bays = (weather.bays || []).map(bay => facts([
-      ['Bay', bay.bay], ['Instrument', bay.instrument], ['Indoor RH', bay.rh + '%'], ['Observation (UTC)', bay.observedUTC],
+      ['Bay', bay.bay, true], ['Instrument', bay.instrument, true], ['Indoor RH', bay.rh + '%'], ['Observation (UTC)', bay.observedUTC],
       ['Paired outdoor RH', bay.paired ? bay.outdoorRH + '%' : 'No paired observation'],
-      ['Calibration basis', bay.calibrationBasis || 'No site calibration recorded']
+      ['Calibration basis', bay.calibrationBasis || 'No site calibration recorded', Boolean(bay.calibrationBasis)]
     ])).join('');
     return '<details class="item"><summary>Issue history and shift handover</summary>' +
       facts([['Episodes', metrics.episodes || 0], ['Reviewed', metrics.reviewed || 0],
@@ -409,7 +417,7 @@
       main.innerHTML=heading('Warehouse overview','CrunchCo Distribution Center · LOC-WARE-001 · Harrisburg, PA')+
         '<div class="warehouse-grid"><div>'+
         panel('CrunchCo snapshot · 11 December 2026',metrics([['Lots expiring in 0–21 days',model.shortLife],['Orders received in full by due date',percent]])+
-          '<a class="btn" href="#/lots/PART004">Inspect gingerbread lots</a> <a class="btn" href="#/suppliers">Review suppliers and purchase orders</a> <a class="btn" href="/csp/sc/_DeepSee.UserPortal.DashboardViewer.zen?DASHBOARD=Basket%20Rescue/Warehouse.dashboard">Native BI dashboard (sign-in)</a>')+
+          '<a class="btn" href="#/lots/PART004">Inspect gingerbread lots</a> <a class="btn" href="#/suppliers">Review suppliers and purchase orders</a> <a class="btn" data-native-warehouse href="/csp/sc/_DeepSee.UserPortal.DashboardViewer.zen?DASHBOARD=Basket%20Rescue/Warehouse.dashboard">Native BI dashboard (sign-in)</a>')+
         panel('Basket orders · simulated dispatch clock',metrics([['Open shortage orders',model.openOrders],['Orders shipped by cutoff',model.savedOrders]])+
           '<a class="btn" href="#/risks">Open shortage orders</a> <a class="btn" href="#/records">Shipment receipts</a>')+'</div>'+
         panel('Outdoor humidity',facts([['Source',w.source || w.mode],['Data status',w.dataStatus],['Last observation (UTC)',w.observedUTC],['Relative humidity',humidity],['Alert opened (UTC)',w.startedUTC],['Alert duration (hours)',w.durationHours],['Active issue',w.issueId || 'None']])+

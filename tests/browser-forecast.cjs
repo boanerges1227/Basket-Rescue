@@ -8,7 +8,7 @@ async function verify() {
     'http://127.0.0.1:' + (process.env.BASKET_RESCUE_WEB_PORT || '52873') + '/basket-rescue/';
   const browser = await chromium.launch({channel: 'chrome'});
   try {
-    const page = await browser.newPage({viewport: {width: 390, height: 844}});
+    const page = await browser.newPage({locale:'en-US',viewport: {width: 390, height: 844}});
     await page.goto(base + '#/forecast');
     await page.getByRole('heading', {name: 'Purchase risk forecast'}).waitFor();
     await page.getByText('Rule-based ranking', {exact: false}).first().waitFor();

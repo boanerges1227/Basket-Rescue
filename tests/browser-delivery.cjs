@@ -19,7 +19,7 @@ async function verifyDelivery() {
   try {
     const [start] = await once(output,'line');
     browser = await chromium.launch({channel:'chrome'});
-    const page = await browser.newPage({viewport:{width:1440,height:960}});
+    const page = await browser.newPage({locale:'en-US',viewport:{width:1440,height:960}});
     const errors = [];
     page.on('pageerror', err => errors.push(err.message));
     await page.goto(start);

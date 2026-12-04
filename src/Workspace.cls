@@ -8,6 +8,10 @@ XData UrlMap
 {
 <Routes>
   <Route Url="/" Method="GET" Call="Index"/>
+  <Route Url="/i18n.js" Method="GET" Call="LanguageScript"/>
+  <Route Url="/i18n-command.js" Method="GET" Call="CommandLanguage"/>
+  <Route Url="/i18n-purchase.js" Method="GET" Call="PurchaseLanguage"/>
+  <Route Url="/i18n-warehouse.js" Method="GET" Call="WarehouseLanguage"/>
   <Route Url="/command.js" Method="GET" Call="CommandScript"/>
   <Route Url="/command.css" Method="GET" Call="CommandStyle"/>
   <Route Url="/forecast.js" Method="GET" Call="ForecastScript"/>
@@ -40,6 +44,18 @@ ClassMethod Asset(name As %String, mime As %String) As %Status [ Private ]
 
 /// Serve the workspace entry point.
 ClassMethod Index() As %Status { quit ..Asset("index.html","text/html; charset=utf-8") }
+
+/// 从固定路径读取 i18n 双语界面资源。
+ClassMethod LanguageScript() As %Status { quit ..Asset("i18n.js","application/javascript; charset=utf-8") }
+
+/// 从固定路径读取 i18n-command 双语界面资源。
+ClassMethod CommandLanguage() As %Status { quit ..Asset("i18n-command.js","application/javascript; charset=utf-8") }
+
+/// 从固定路径读取 i18n-purchase 双语界面资源。
+ClassMethod PurchaseLanguage() As %Status { quit ..Asset("i18n-purchase.js","application/javascript; charset=utf-8") }
+
+/// 从固定路径读取 i18n-warehouse 双语界面资源。
+ClassMethod WarehouseLanguage() As %Status { quit ..Asset("i18n-warehouse.js","application/javascript; charset=utf-8") }
 
 /// 提供仓库指挥台的固定资源 command.js。
 ClassMethod CommandScript() As %Status { quit ..Asset("command.js","application/javascript; charset=utf-8") }

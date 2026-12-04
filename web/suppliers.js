@@ -144,7 +144,9 @@
       else overview(root, report);
       if (root.isConnected) document.title = root.querySelector('h1').textContent + ' · Basket Rescue';
     } catch (error) {
-      root.replaceChildren(link('← All suppliers'), el('p', error.message));
+      // 浏览器自身的网络和解析错误因平台而异，统一为可切换语言的页面提示。
+      const message = error instanceof TypeError || error instanceof SyntaxError ? 'Supplier data unavailable' : error.message;
+      root.replaceChildren(link('← All suppliers'), el('p', message));
     }
   };
 })();

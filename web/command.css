@@ -40,8 +40,8 @@
 .rc-panel-title { min-height:54px; justify-content:space-between; gap:8px; padding:16px 18px; border-bottom:1px solid var(--rc-hair); }
 .rc-work { display:grid; gap:13px; min-width:0; }
 .rc-label { color:var(--rc-muted); font:600 11px/1.4 var(--rc-mono); letter-spacing:.07em; text-transform:uppercase; }
-.rc-filter { color:var(--rc-muted); font-size:12px; display:flex; align-items:center; gap:10px; padding:13px 15px; }
-.rc-filter select { min-width:0; width:100%; padding:6px 8px; }
+.rc-filter { white-space:nowrap; color:var(--rc-muted); font-size:12px; display:flex; align-items:center; gap:10px; padding:13px 15px; }
+.rc-filter select { min-width:0; flex:1; padding:6px 8px; }
 .rc-queue ul { list-style:none; padding:0 8px 8px; margin:0; max-height:72vh; overflow:auto; }
 .rc-order {
   display:grid; gap:7px; position:relative; margin-bottom:5px; padding:13px 12px;

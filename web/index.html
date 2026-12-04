@@ -7,6 +7,10 @@
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="./styles.css">
   <link rel="stylesheet" href="./command.css">
+  <script defer src="./i18n.js"></script>
+  <script defer src="./i18n-command.js"></script>
+  <script defer src="./i18n-purchase.js"></script>
+  <script defer src="./i18n-warehouse.js"></script>
   <script defer src="./lifecycle.js"></script>
   <script defer src="./command.js"></script>
   <script defer src="./forecast.js"></script>
@@ -14,7 +18,7 @@
   <script defer src="./app.js"></script>
 </head>
 <body>
-  <header><div class="bar"><a class="brand" href="#/command"><span class="mark" aria-hidden="true">&#9636;</span> Basket Rescue</a><nav aria-label="Main navigation"><a id="command-nav" href="#/command">Command center</a><a id="forecast-nav" href="#/forecast">Forecast</a><a id="warehouse-nav" href="#/warehouse">Warehouse</a><a id="lot-nav" href="#/lots">Lot finder</a><a id="risk-nav" href="#/risks">Risk orders</a><a id="record-nav" href="#/records">Execution log</a></nav><span class="env">SCO &middot; SC</span></div></header>
+  <header><div class="bar"><a class="brand" href="#/command"><span class="mark" aria-hidden="true">&#9636;</span> Basket Rescue</a><nav aria-label="Main navigation"><a id="command-nav" href="#/command">Command center</a><a id="forecast-nav" href="#/forecast">Forecast</a><a id="warehouse-nav" href="#/warehouse">Warehouse</a><a id="lot-nav" href="#/lots">Lot finder</a><a id="risk-nav" href="#/risks">Risk orders</a><a id="record-nav" href="#/records">Execution log</a></nav><div class="header-tools"><span class="env">SCO &middot; SC</span><div class="language-picker" data-language-picker role="group" aria-label="Language"><button type="button" data-language="zh-CN" lang="zh-CN" translate="no">中文</button><button type="button" data-language="en" lang="en" translate="no">English</button></div></div></div></header>
   <main id="workspace" aria-live="polite"><p>Loading orders&hellip;</p></main>
 </body>
 </html>

@@ -4,7 +4,8 @@
   const esc = value => String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'}[ch]));
   const id = encodeURIComponent;
   const finite = value => value !== null && value !== '' && Number.isFinite(Number(value));
-  const sourceName = value => String(value || '—');
+  // 原生标识和责任人按业务记录原样展示，即使名称恰好与界面术语相同。
+  const literal = value => '<bdi translate="no">' + esc(value) + '</bdi>';
   const seenShipments = new Map();
   const two = value => String(value).padStart(2, '0');
 
@@ -38,13 +39,13 @@
     const rows = model.queue || [];
     const list = rows.map(row => {
       const latest = row.latestDepartureMinutes;
-      const missing = (row.openShortage === 0 ? [] : row.shortages || []).map(g => g.missing + ' × ' + sourceName(g.sku)).join(' · ');
+      const missing = (row.openShortage === 0 ? [] : row.shortages || []).map(g => g.missing + ' × ' + (g.sku || '—')).join(' · ');
       return '<li><a class="rc-order" href="' + esc(orderURL(row.orderId,filter,after)) + '"' +
         (row.orderId === order ? ' aria-current="true"' : '') + '><span class="rc-row-top"><i aria-hidden="true"></i>' +
-        '<strong>' + esc(row.orderId) + '</strong><span aria-hidden="true">›</span></span>' +
-        '<span class="rc-order-state">' + esc(missing || row.stage || 'Open') + '</span>' +
-        '<span class="rc-order-owner">' + esc(row.owner || 'Unassigned') + (finite(latest) ?
-          ' · ' + esc(latest >= 0 ? latest + ' min to act' : -latest + ' min past action time') : '') + '</span></a></li>';
+        '<strong translate="no">' + esc(row.orderId) + '</strong><span aria-hidden="true">›</span></span>' +
+        '<span class="rc-order-state">' + (missing ? literal(missing) : esc(row.stage || 'Open')) + '</span>' +
+        '<span class="rc-order-owner">' + (row.owner ? literal(row.owner) : '<span>Unassigned</span>') + (finite(latest) ?
+          ' · <span>' + esc(latest >= 0 ? latest + ' min to act' : -latest + ' min past action time') + '</span>' : '') + '</span></a></li>';
     }).join('');
     const pager = [[model.queueBefore,'← Previous'],[model.queueAfter,'Next →']].filter(([v]) => finite(v)).map(([v,text]) =>
       '<a href="' + esc(orderURL(order,filter,v)) + '">' + text + '</a>').join('');
@@ -61,7 +62,7 @@
     if (shelf) {
       const percent = shelf.onHand > 0 ? Math.round(100 * shelf.eligible / shelf.onHand) : 0;
       const boundary = (shelf.lots || []).filter(lot => lot.reason === 'short-life').slice(-1)[0];
-      body += '<div class="rc-evidence-card"><div class="rc-label">Packing stock · ' + esc(shelf.item) +
+      body += '<div class="rc-evidence-card"><div class="rc-label">Packing stock · ' + literal(shelf.item) +
         '</div><div class="rc-evidence-big">' + esc(shelf.eligible) + ' <small>/ ' + esc(shelf.onHand) + ' units</small></div>' +
         '<progress class="rc-stock-bar" value="' + esc(percent) + '" max="100" aria-label="Eligible stock"></progress>' +
         '<p>Eligible for packing on ' + esc(shelf.asOf) + '.</p><dl class="rc-kv"><dt>Excluded</dt><dd>' + esc(shelf.excluded) +
@@ -70,15 +71,15 @@
         esc(String(boundary.expiresAt).slice(0,10)) + '<br>Excluded at the 21-day shelf-life threshold.</p>';
       body += '<a href="#/lots/' + id(shelf.item) + '">Inspect lot decision <span aria-hidden="true">↗</span></a></div>';
     } else if (risk) {
-      body += (risk.shortages || []).map(g => '<div class="rc-evidence-card"><div class="rc-label">' + esc(g.sku) +
+      body += (risk.shortages || []).map(g => '<div class="rc-evidence-card"><div class="rc-label">' + literal(g.sku) +
         '</div><div class="rc-evidence-big">' + esc(g.missing) + ' <small>units short</small></div><p>' +
         esc(g.available) + ' available of ' + esc(g.required) + ' required at ' + esc(g.warehouse) + '.</p></div>').join('');
     }
     if (receipt) body += '<div class="rc-evidence-card"><div class="rc-label">Posted transfer</div><strong>' + esc(receipt.stage) +
-      ' · ' + esc(receipt.quantity) + ' units</strong><p>' + esc(receipt.shipmentId || receipt.toWarehouse) +
+      ' · ' + esc(receipt.quantity) + ' units</strong><p>' + literal(receipt.shipmentId || receipt.toWarehouse) +
       '</p><a href="#/records/' + id(receipt.reservationId) + '">View receipt #' + esc(receipt.reservationId) + ' ↗</a></div>';
     if (risk?.issueId) body += '<div class="rc-evidence-card"><div class="rc-label">Native shortage issue</div><a href="/api/SC/scdata/v1/issues/' +
-      id(risk.issueId) + '">' + esc(risk.issueId) + ' ↗</a></div>';
+      id(risk.issueId) + '">' + literal(risk.issueId) + ' ↗</a></div>';
     return '<aside class="rc-panel rc-evidence"><div class="rc-panel-title"><h2>Evidence</h2></div>' + (body || '<p class="rc-muted">No linked evidence.</p>') + '</aside>';
   }
 
@@ -135,8 +136,8 @@
       '">Receipt #' + esc(receipt.reservationId) + ' ↗</a></div><ol>' + events.map(([name,v]) =>
         '<li><strong>' + name + '</strong><time>' + esc(v) + ' UTC</time></li>').join('') +
       '</ol>' + (receipt.shippedUTC ? '<div class="rc-recorded-route' + (justShipped?' rc-flash':'') + '"><b>' +
-      esc(receipt.fromWarehouse) + '</b><span aria-hidden="true"></span><b>' + esc(receipt.toWarehouse) + '</b></div>' : '') +
-      (receipt.shipmentId ? '<p>Sales shipment <b>' + esc(receipt.shipmentId) + '</b> · ' + esc(receipt.basketsAssembled) +
+      literal(receipt.fromWarehouse) + '</b><span aria-hidden="true"></span><b>' + literal(receipt.toWarehouse) + '</b></div>' : '') +
+      (receipt.shipmentId ? '<p>Sales shipment <b>' + literal(receipt.shipmentId) + '</b> · ' + esc(receipt.basketsAssembled) +
         ' baskets · dispatch ' + esc(clockAt(clock,receipt.dispatchMinute)) + ' / cutoff ' + esc(clockAt(clock,receipt.cutoffAtDispatch)) + '</p>' : '') + '</section>';
   }
 
@@ -174,8 +175,8 @@
       const route = selected.route;
       const result = simulate(data,route,selected.wait,arrival);
       for (const btn of target.querySelectorAll('[data-plan]')) btn.setAttribute('aria-pressed',String(btn.dataset.plan === selected.key));
-      target.querySelector('[data-route]').innerHTML = '<div class="rc-route"><span class="rc-origin">' + esc(selected.wait?'Supplier':model.fromWarehouse) +
-        '</span><span class="rc-route-line" aria-hidden="true"></span><span>' + esc(model.toWarehouse) + '</span></div>';
+      target.querySelector('[data-route]').innerHTML = '<div class="rc-route"><span class="rc-origin">' + (selected.wait ? 'Supplier' : literal(model.fromWarehouse)) +
+        '</span><span class="rc-route-line" aria-hidden="true"></span><span>' + literal(model.toWarehouse) + '</span></div>';
       target.querySelector('[data-plot]').innerHTML = chart(data,route,result,selected.wait,end);
       slider.disabled = selected.wait;
       slider.value = arrival;
@@ -240,7 +241,7 @@
       '<div class="rc-summary">' + metric('Open shortage orders',model.openOrders ?? '—') +
       metric('Shipped by cutoff',model.savedOrders ?? '—') + metric('Customer signed on time',model.customerOnTime ?? '—') +
       metric('Delivery exceptions',model.exceptionOrders ?? '—') + '</div><div class="rc-board">' + queuePanel(model,order,filter,after) + (valid ?
-      '<div class="rc-work"><section class="rc-order-head"><div class="rc-order-name"><span class="rc-label">Selected order</span><h2>' + esc(order) +
+      '<div class="rc-work"><section class="rc-order-head"><div class="rc-order-name"><span class="rc-label">Selected order</span><h2 translate="no">' + esc(order) +
       '</h2></div><div class="rc-current-stage">' + esc(current?.stage || receipt?.stage || 'Open shortage') + '</div><div class="rc-context">' +
       '<span>Scenario clock <b>' + esc(clock) + '</b></span>' + (finite(current?.latestDepartureMinutes) ? '<span>Act by <b>' +
       esc(clockAt(clock,current.latestDepartureMinutes)) + '</b></span>' : '') + '</div></section>' +

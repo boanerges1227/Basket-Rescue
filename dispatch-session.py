@@ -14,7 +14,7 @@ import subprocess
 from socketserver import TCPServer
 from threading import Lock
 from urllib.error import HTTPError, URLError
-from urllib.parse import quote, urlsplit
+from urllib.parse import parse_qs, quote, urlsplit
 from urllib.request import ProxyHandler, build_opener
 
 ROOT = Path(__file__).resolve().parent
@@ -25,7 +25,8 @@ LIFECYCLE_COMMAND = """ try { set payload=##class(%DynamicObject).%FromJSON($sys
  halt
 """
 ASSETS = {"": ("index.html", "text/html")}
-for name in ("app.js", "suppliers.js", "command.js", "lifecycle.js", "forecast.js"):
+for name in ("app.js", "suppliers.js", "command.js", "lifecycle.js", "forecast.js",
+             "i18n.js", "i18n-command.js", "i18n-purchase.js", "i18n-warehouse.js"):
     ASSETS[name] = (name, "text/javascript")
 for name in ("styles.css", "command.css"):
     ASSETS[name] = (name, "text/css")
@@ -88,7 +89,12 @@ class Console(BaseHTTPRequestHandler):
         dashboard = "/csp/sc/_DeepSee.UserPortal.DashboardViewer.zen"
         if path == dashboard or re.fullmatch(r"/api/SC/scdata/v1/issues/[A-Za-z0-9_-]{1,120}", path):
             gateway = urlsplit(self.server.data_url)
-            target = path if path != dashboard else dashboard + "?DASHBOARD=Basket%20Rescue/Warehouse.dashboard"
+            target = path
+            if path == dashboard:
+                # 只允许项目内两个已安装的仓库看板，保留用户选择的语言。
+                choices = parse_qs(urlsplit(self.path).query).get("DASHBOARD")
+                view = "Warehouse-zh-CN" if choices == ["Basket Rescue/Warehouse-zh-CN.dashboard"] else "Warehouse"
+                target = dashboard + "?DASHBOARD=Basket%20Rescue/" + view + ".dashboard"
             return self.reply(303, headers=[("Location", f"{gateway.scheme}://{gateway.netloc}{target}")])
         if not self.signed_in():
             return self.error_json(403, "Open the start link printed by the operator session.")

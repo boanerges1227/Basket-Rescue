@@ -7,7 +7,7 @@ async function checkLotFinder() {
   const base = `http://127.0.0.1:${process.env.BASKET_RESCUE_WEB_PORT || '52873'}/basket-rescue/`;
   const browser = await chromium.launch({channel: 'chrome'});
   try {
-    const page = await browser.newPage({viewport: {width: 390, height: 844}});
+    const page = await browser.newPage({locale:'en-US',viewport: {width: 390, height: 844}});
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
     await page.goto(base + '#/lots');

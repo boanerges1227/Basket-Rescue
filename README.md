@@ -4,6 +4,8 @@ English · [简体中文](README.zh-CN.md)
 
 **Basket Rescue 1.3.0** opens on an order rescue command center. Move the arrival-time slider to see when an order will miss cutoff, post its warehouse shipment, then record what the customer actually accepted. The forecast view replays which purchase orders a team with five follow-up slots per day could have prioritized.
 
+Use **中文 / English** in the header to switch languages. On first visit the workspace follows your browser preference. Switching keeps your current order, filters and edited drafts in place. The forecast CSV retains its English fields for import.
+
 ## Try the command center
 
 Run `./start.sh` and open the [local command center](http://127.0.0.1:52873/basket-rescue/#/command/BR-LOT-001). On the shelf-life order move arrival from 15:00 to 15:40. Thirty minutes of assembly changes the margin from 30 minutes early to 10 minutes late. The slider changes the scenario only. [Command center screenshot](docs/media/rescue-command.png)

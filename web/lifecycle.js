@@ -9,6 +9,23 @@
     return element;
   }
 
+  // 操作员录入的备注、姓名和原生编号始终按原文显示。
+  function literal(value) {
+    const node = tag('span', value);
+    node.setAttribute('translate', 'no');
+    return node;
+  }
+
+  // 将标签和原始凭据放在独立节点中，切换语言时保留单据内容。
+  function detailParts(...parts) {
+    const result = document.createDocumentFragment();
+    for (const part of parts.filter(Boolean)) {
+      if (result.childNodes.length) result.append(' · ');
+      result.append(part);
+    }
+    return result;
+  }
+
   // 通过关联的 label 暴露无障碍名称，支持键盘选择操作和提交。
   function field(form, label, name, value = '', options = null) {
     const wrap = tag('label', label + ' ');
@@ -43,7 +60,11 @@
       ['Customer signed', p.receivedQty + ' / ' + p.orderedQty], ['Awaiting customer', p.awaitingQty],
       ['Unresolved discrepancy', p.exceptionQty], ['Written off', p.writtenOff],
       ['Dispatched by cutoff', timing(p.shippedOnTime)], ['Signed by delivery promise', timing(p.customerOnTime)]];
-    pairs.forEach(([label, value]) => facts.append(tag('dt', label), tag('dd', value)));
+    pairs.forEach(([label, value]) => {
+      const entry = tag('dd');
+      entry.append(label === 'Owner' && p.owner ? literal(value) : String(value));
+      facts.append(tag('dt', label), entry);
+    });
     host.append(facts);
     if (p.receiptId) {
       const receipt = tag('a', 'Warehouse receipt #' + p.receiptId);
@@ -52,8 +73,12 @@
     }
     if (p.decision && p.decision.reason) {
       const details = tag('details', undefined, 'item');
+      // 当前预留凭据包含系统生成的整单试算；历史单的自由文本按原文保留。
+      const reason = tag('p', p.decision.reason);
+      if (!/^Waiting covers [\d.]+ of [\d.]+ baskets on time\. Transfer covers all /.test(p.decision.reason))
+        reason.setAttribute('translate', 'no');
       details.append(tag('summary', 'Decision at reservation · plan #' + p.decision.planId),
-        tag('p', p.decision.reason), tag('p', [p.decision.source,p.decision.capturedUTC].filter(Boolean).join(' · ')));
+        reason, tag('p', [p.decision.source,p.decision.capturedUTC].filter(Boolean).join(' · ')));
       for (const alt of p.decision.alternatives || []) {
         details.append(tag('p', alt.scenario + ' · wait ' + alt.wait.readyBaskets + ' baskets · transfer ' +
           alt.transfer.readyBaskets + ' baskets · CNY ' + alt.transfer.freightCNY));
@@ -62,8 +87,12 @@
     }
     if (p.lines.length) {
       const list = tag('ul');
-      for (const l of p.lines) list.append(tag('li', l.shipment + ' · ' + l.sku + ' × ' + l.quantity +
-        ' · ' + (l.pod ? ('Signed ' + l.signed + ' · ' + l.pod) : 'Awaiting proof of delivery')));
+      for (const l of p.lines) {
+        const row = tag('li');
+        row.append(detailParts(literal(l.shipment), literal(l.sku + ' × ' + l.quantity),
+          l.pod ? 'Signed ' + l.signed : 'Awaiting proof of delivery', l.pod && literal(l.pod)));
+        list.append(row);
+      }
       host.append(list);
     }
     if (!p.alerts?.length) host.append(tag('p','Shortage alert time · No recorded issue'));
@@ -72,10 +101,16 @@
       // 各操作的真实 UTC 时间独立于演示场景分钟。
       const timeline = (p.alerts || []).concat(p.movements || [], p.events).sort((a,b) => a.utc.localeCompare(b.utc));
       for (const e of timeline) {
-        const text = [titles[e.action], e.actor, e.utc ? e.utc + ' UTC' : 'Time unrecorded', e.action === 'handoff' && (e.beforeOwner + ' → ' + e.owner),
-          e.minute !== undefined && ('scenario +' + e.minute + ' min'), e.outcome, e.quantity !== undefined && ('× ' + e.quantity),
-          e.shipment, e.reference, e.reason, e.id, e.status].filter(Boolean).join(' · ');
-        list.append(tag('li', text));
+        const knownActor = ['Operator not recorded', 'Local IRIS session'].includes(e.actor) &&
+          ['confirm','ship','receive','assemble','dispatch'].includes(e.action);
+        const row = tag('li');
+        row.append(detailParts(titles[e.action], e.actor && (knownActor ? e.actor : literal(e.actor)),
+          e.utc ? e.utc + ' UTC' : 'Time unrecorded',
+          e.action === 'handoff' && literal(e.beforeOwner + ' → ' + e.owner),
+          e.minute !== undefined && ('scenario +' + e.minute + ' min'), e.outcome,
+          e.quantity !== undefined && ('× ' + e.quantity), e.shipment && literal(e.shipment),
+          e.reference && literal(e.reference), e.reason && literal(e.reason), e.id && literal(e.id), e.status));
+        list.append(row);
       }
       host.append(tag('h3', 'Case events'), list);
     }
