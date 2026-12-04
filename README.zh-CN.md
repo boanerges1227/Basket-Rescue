@@ -56,7 +56,7 @@
 ./dispatch-session.py BR-LOT-001
 ```
 
-订单、第二仓与调拨均为合成场景，收货仓使用官方批次的隔离副本。完成发运后，独立批次查询仍可查看原始仓库存。[批次首页](docs/media/shelf-home.png) · [装配批次凭据](docs/media/shelf-picks.png)
+订单、第二仓与调拨均为合成场景，收货仓使用官方批次的隔离副本。完成发运后，独立批次查询仍可查看原始仓库存。[批次首页](docs/media/shelf-home.png) · [装配批次凭据](docs/media/assembly-picks.png)
 
 ## 数据、重放与验证
 

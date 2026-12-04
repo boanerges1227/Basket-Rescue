@@ -56,7 +56,7 @@ In namespace **SC**, open **Analytics → User Portal → Basket Rescue → Ware
 ./dispatch-session.py BR-LOT-001
 ```
 
-The order, second warehouse and transfer are synthetic. The receiving warehouse uses isolated copies of the official lots. The independent lot finder continues to show the original warehouse stock after dispatch. [Lot finder](docs/media/shelf-home.png) · [Assembly lot trace](docs/media/shelf-picks.png)
+The order, second warehouse and transfer are synthetic. The receiving warehouse uses isolated copies of the official lots. The independent lot finder continues to show the original warehouse stock after dispatch. [Lot finder](docs/media/shelf-home.png) · [Assembly lot trace](docs/media/assembly-picks.png)
 
 ## Data, replay and verification
 
