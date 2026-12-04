@@ -21,8 +21,14 @@ ROOT = Path(__file__).resolve().parent
 IRIS_COMMAND = """ try { set result=##class(BasketRescue.Transfer).WebAction($system.Util.GetEnviron("BR_ACTION"),$system.Util.GetEnviron("BR_ORDER"),$system.Util.GetEnviron("BR_PLAN")) write !,"BR_RESULT ",result.%ToJSON(),! } catch problem { zhalt 1 }
  halt
 """
-ASSETS = {"suppliers.js": ("suppliers.js", "text/javascript"), "": ("index.html", "text/html"), "app.js": ("app.js", "text/javascript"),
-          "styles.css": ("styles.css", "text/css")}
+LIFECYCLE_COMMAND = """ try { set payload=##class(%DynamicObject).%FromJSON($system.Util.GetEnviron("BR_BODY")),result=##class(BasketRescue.Lifecycle).Post($system.Util.GetEnviron("BR_ORDER"),payload,$system.Util.GetEnviron("BR_ACTOR"),+$system.Util.GetEnviron("BR_WRITE_OFF")) write !,"BR_RESULT ",result.%ToJSON(),! } catch problem { zhalt 1 }
+ halt
+"""
+ASSETS = {"": ("index.html", "text/html")}
+for name in ("app.js", "suppliers.js", "command.js", "lifecycle.js", "forecast.js"):
+    ASSETS[name] = (name, "text/javascript")
+for name in ("styles.css", "command.css"):
+    ASSETS[name] = (name, "text/css")
 
 
 class LocalSession(ThreadingHTTPServer):
@@ -93,7 +99,7 @@ class Console(BaseHTTPRequestHandler):
         if name in ASSETS:
             filename, mime = ASSETS[name]
             return self.reply(200, (ROOT / "web" / filename).read_bytes(), mime)
-        if name in {"allocation", "lots/next", "suppliers"}:
+        if name in {"allocation", "lots/next", "suppliers", "lifecycle", "forecast-data"}:
             # Forward only these read-only projections to the fixed local gateway.
             query = urlsplit(self.path).query
             url = self.server.data_url.removesuffix("data") + name + ("?" + query if query else "")
@@ -108,7 +114,8 @@ class Console(BaseHTTPRequestHandler):
             try:
                 with self.server.reader.open(self.server.data_url + "?" + urlsplit(self.path).query, timeout=15) as response:
                     data = json.load(response)
-                data["operatorOrder"] = self.server.order
+                data.update(operatorOrder=self.server.order, operatorActor=self.server.actor,
+                            allowWriteoff=self.server.allow_writeoff)
                 return self.reply(200, json.dumps(data).encode())
             except (URLError, ValueError, OSError):
                 return self.error_json(503, "SCO data is unavailable.")
@@ -119,14 +126,33 @@ class Console(BaseHTTPRequestHandler):
         if (not self.signed_in() or self.headers.get("Origin") != "http://" + self.server.host
                 or self.headers.get("X-Basket-Rescue") != "dispatch"):
             return self.error_json(403, "Open the local operator session.")
-        match = re.fullmatch(r"/basket-rescue/actions/([^/]+)/(quote|confirm|ship|receive|assemble|dispatch)(?:/([1-9][0-9]{0,17}))?", self.path)
-        if not match or match[1] != self.server.order or (match[2] != "quote") != bool(match[3]):
-            return self.error_json(404, "Unknown order or action.")
+        # 履约写入复用订单会话，操作人及核销权限只从本地启动选项获得。
         command = ["docker", "compose", "exec", "-T", "-e", "BR_ORDER=" + self.server.order,
-                   "-e", "BR_ACTION=" + match[2], "-e", "BR_PLAN=" + (match[3] or ""),
-                   "sco", "iris", "session", "IRIS", "-U", "SC"]
+                   "-e", "BR_ACTOR=" + self.server.actor]
+        script = IRIS_COMMAND
+        if self.path == "/basket-rescue/actions/" + self.server.order + "/lifecycle":
+            if self.headers.get_content_type() != "application/json":
+                return self.error_json(415, "Send a JSON object.")
+            try:
+                size = int(self.headers.get("Content-Length", "0"))
+                if not 0 < size <= 8192:
+                    return self.error_json(400, "Invalid action body size.")
+                body = json.loads(self.rfile.read(size))
+                if not isinstance(body, dict):
+                    raise ValueError
+            except (ValueError, UnicodeError):
+                return self.error_json(400, "Invalid action body.")
+            command.extend(["-e", "BR_BODY=" + json.dumps(body, ensure_ascii=True),
+                            "-e", "BR_WRITE_OFF=" + str(int(self.server.allow_writeoff))])
+            script = LIFECYCLE_COMMAND
+        else:
+            match = re.fullmatch(r"/basket-rescue/actions/([^/]+)/(quote|confirm|ship|receive|assemble|dispatch)(?:/([1-9][0-9]{0,17}))?", self.path)
+            if not match or match[1] != self.server.order or (match[2] != "quote") != bool(match[3]):
+                return self.error_json(404, "Unknown order or action.")
+            command.extend(["-e", "BR_ACTION=" + match[2], "-e", "BR_PLAN=" + (match[3] or "")])
+        command.extend(["sco", "iris", "session", "IRIS", "-U", "SC"])
         try:
-            run = subprocess.run(command, cwd=ROOT, input=IRIS_COMMAND, capture_output=True,
+            run = subprocess.run(command, cwd=ROOT, input=script, capture_output=True,
                                  text=True, timeout=30, check=True)
             result = next(json.loads(line[10:]) for line in run.stdout.splitlines() if line.startswith("BR_RESULT "))
         except (OSError, subprocess.SubprocessError, StopIteration, ValueError):
@@ -139,7 +165,11 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("order")
     parser.add_argument("--port", type=int, default=52874)
+    parser.add_argument("--actor", default="Local operator", help="Display name recorded in the order history")
+    parser.add_argument("--allow-writeoff", action="store_true", help="Allow this operator to resolve a recorded shortage by write-off")
     args = parser.parse_args()
+    if not args.actor.strip() or len(args.actor) > 60 or not args.actor.isprintable():
+        parser.error("Supply a printable actor name up to 60 characters.")
     if not re.fullmatch(r"[A-Za-z0-9_-]{1,60}", args.order):
         parser.error("Use an order ID containing letters, digits, underscores or hyphens.")
     gateway = int(os.getenv("BASKET_RESCUE_WEB_PORT", "52873"))
@@ -148,6 +178,8 @@ def main():
         server.data_url = f"http://127.0.0.1:{gateway}/basket-rescue/data"
         server.reader = build_opener(ProxyHandler({}))
         server.order = args.order
+        server.actor = args.actor.strip()
+        server.allow_writeoff = args.allow_writeoff
         server.first_link = secrets.token_urlsafe(32)
         server.cookie = secrets.token_urlsafe(32)
         server.start_lock = Lock()

@@ -113,6 +113,15 @@
       }
       root.append(table(line.sku + ' · shipment evidence', ['Shipment', 'Shipment line', 'Quantity', 'Actual delivery', 'ETA', 'Transport status'],
         line.receipts.map(r => [r.shipment, r.receipt, r.quantity + ' ' + line.unit, r.delivered || 'Awaiting delivery', r.eta || '—', r.status])));
+      // 版本时间为应用实际看到 ETA 的 UTC 时刻，支持查看运输资料在上线后的修改。
+      for (const r of line.receipts) {
+        if (!r.etaObservations?.length) continue;
+        const versions = el('details');
+        versions.append(el('summary', 'ETA observations · ' + r.shipment));
+        versions.append(table('Recorded ETA changes', ['Version', 'Observed (UTC)', 'ETA'],
+          r.etaObservations.map(v => [v.version, v.observedUTC, v.eta || 'Cleared'])));
+        root.append(versions);
+      }
     }
   }
 

@@ -380,13 +380,19 @@
   function render() {
     if (!model) return;
     const [page,id] = location.hash.slice(2).split('?')[0].split('/');
-    const section = page || 'lots';
+    const section = page || 'command';
     let orderKey;
     try { orderKey=decodeURIComponent(id||''); } catch { main.innerHTML=missing('Invalid link.'); return; }
     document.querySelectorAll('nav a').forEach(a=>a.removeAttribute('aria-current'));
     const showLots = section==='lots' || (section==='risks' && orderKey==='lots');
-    document.querySelector(showLots?'#lot-nav':['warehouse','suppliers'].includes(section)?'#warehouse-nav':section==='records'?'#record-nav':'#risk-nav').setAttribute('aria-current','page');
-    if (section==='warehouse') {
+    document.querySelector(section==='command'?'#command-nav':section==='forecast'?'#forecast-nav':showLots?'#lot-nav':['warehouse','suppliers'].includes(section)?'#warehouse-nav':section==='records'?'#record-nav':'#risk-nav').setAttribute('aria-current','page');
+    document.body.classList.toggle('command-view',section==='command');
+    if (section==='command' || section==='forecast') {
+      const container=document.createElement('section');
+      main.replaceChildren(container);
+      if (section==='command') window.renderCommand(container,model,orderKey);
+      else window.renderForecast(container,new URLSearchParams(location.hash.split('?')[1] || ''));
+    } else if (section==='warehouse') {
       const w=model.weather;
       const due=model.suppliers.reduce((n,r)=>n+r.due,0);
       const onTime=model.suppliers.reduce((n,r)=>n+r.onTime,0);
@@ -428,6 +434,11 @@
     } else {
       main.innerHTML = section==='records'?recordsView(orderKey):section==='orders'?orderView(orderKey):section==='risks'?riskList():missing('Unknown page.');
     }
+    // 在旧凭据和订单详情保留同单的指挥台入口，继续处理客户签收与交接。
+    if ((section==='orders' || section==='records') && orderKey) {
+      const activeOrder = section==='orders' ? orderKey : model.receipts.find(r=>String(r.reservationId)===orderKey)?.orderId;
+      if (activeOrder) main.insertAdjacentHTML('afterbegin',back('#/command/'+key(activeOrder),'Order command center'));
+    }
     if (model.nextCursor && ['records','risks'].includes(section) && !orderKey) {
       main.insertAdjacentHTML('beforeend', `<a class="btn" href="#/${section}?after=${key(model.nextCursor)}">Next 25 →</a>`);
     }
@@ -441,9 +452,10 @@
     const sequence = ++refreshSequence;
     const [route, search] = location.hash.slice(2).split('?');
     const [section, id] = route.split('/');
-    const view = section==='warehouse' ? 'warehouse' : section==='orders' ? 'orders' : section==='records' ? (id?'receipt':'records') : section==='risks' && !id ? 'risks' : 'home';
+    const view = (!section || section==='command') ? 'command' : section==='warehouse' ? 'warehouse' : section==='orders' ? 'orders' : section==='records' ? (id?'receipt':'records') : section==='risks' && !id ? 'risks' : 'home';
     const query = new URLSearchParams({view, after:new URLSearchParams(search).get('after') || ''});
 
+    if (view==='command') query.set('filter',new URLSearchParams(search).get('filter') || 'all');
     const button=main.querySelector('[data-refresh]');
     if (button) button.disabled=true;
     try {
@@ -472,6 +484,8 @@
       main.querySelector('.tabs [aria-pressed="true"]')?.focus();
     }
   });
+  // 签收或交接后重新请求当前筛选，保持队列及计数与凭据一致。
+  document.addEventListener('basket-lifecycle-updated',refresh);
   window.addEventListener('hashchange',()=>{ selectedScenario='on-time'; refresh(); window.scrollTo(0,0); });
   refresh();
 })();

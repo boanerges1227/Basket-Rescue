@@ -29,3 +29,12 @@ for path in '/csp/sc/_DeepSee.UserPortal.DashboardViewer.zen?DASHBOARD=Basket%20
     [ "$redirect" = "303 $gateway$path" ] || { echo "Unexpected native gateway redirect: $redirect" >&2; exit 1; }
 done
 echo "PASS: native dashboard and issue links reach the SCO gateway"
+
+# 同一签名会话只能处理授权订单；履约动作必须使用 JSON 与可信服务端身份。
+endpoint="$origin/basket-rescue/actions/BR-UNKNOWN/lifecycle"
+check 404 -b "$tempdir/cookie" -H "Origin: $origin" -H 'X-Basket-Rescue: dispatch'
+endpoint="$origin/basket-rescue/actions/BR-WEB-001/lifecycle"
+check 403 -H "Origin: $origin" -H 'X-Basket-Rescue: dispatch'
+check 415 -b "$tempdir/cookie" -H "Origin: $origin" -H 'X-Basket-Rescue: dispatch'
+check 400 -b "$tempdir/cookie" -H "Origin: $origin" -H 'X-Basket-Rescue: dispatch' -H 'Content-Type: application/json' -d '[]'
+echo "PASS: lifecycle actions restricted to the authorized order and validated JSON"

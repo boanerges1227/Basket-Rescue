@@ -477,6 +477,16 @@ button:disabled {
     width:100%;
     height:38px
   }
+  /* 主导航可以在窄屏独立滚动，切换六个入口时不会撑宽页面。 */
+  .bar > nav {
+    min-width:0;
+    overflow-x:auto;
+    gap:16px
+  }
+  .bar > nav a {
+    flex:none;
+    white-space:nowrap
+  }
   .grid {
     grid-template-columns:1fr;
     gap:0
@@ -544,3 +554,49 @@ details.item summary {cursor:pointer}
 }
 
 .trace-title {margin:20px 0 8px}
+
+/* 采购预测与调度指挥台使用相同的夜间仓库配色；日期、缺口和回测数值保留高对比度。 */
+body:has(.forecast-screen) {
+  background: #0a111b;
+  color: #e3edf6;
+}
+body:has(.forecast-screen) header {
+  background: #101d2b;
+  border-color: #27404e;
+}
+body:has(.forecast-screen) main { width: min(1540px, 94%); }
+.forecast-screen {
+  --paper: #12212e;
+  --ink: #e3edf6;
+  --muted: #acc0cc;
+  --border: #2c4352;
+  --teal: #65decd;
+  color: var(--ink);
+  color-scheme: dark;
+  min-width: 0;
+}
+.forecast-screen h1 { margin-bottom: 0.3em; }
+.forecast-screen h2 { overflow-wrap: anywhere; }
+.forecast-screen > p, .forecast-screen .taskline, .forecast-screen details > p { color: var(--muted); }
+.forecast-screen > .taskline { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.forecast-screen .forecast-columns { display: grid; grid-template-columns: minmax(0,1.05fr) minmax(0,1fr); gap: 18px; align-items: start; }
+.forecast-screen .forecast-columns > div { min-width: 0; }
+.forecast-screen .panel, .forecast-screen details.item { background: var(--paper); border: 1px solid var(--border); border-radius: 8px; }
+.forecast-screen .panelhead { border-bottom: 1px solid var(--border); }
+.forecast-screen .data { color: var(--ink); font-variant-numeric: tabular-nums; }
+.forecast-screen .data th { color: var(--muted); background: #10202c; }
+.forecast-screen .data th, .forecast-screen .data td { border-color: var(--border); }
+.forecast-screen .forecast-risk { display: inline-block; padding: 3px 8px; border: 1px solid currentColor; border-radius: 4px; color: #b0cad4; white-space: nowrap; }
+.forecast-screen .forecast-risk.high { color: #ffbe80; }
+.forecast-screen .forecast-risk.elevated { color: #e8d491; }
+.forecast-screen details.item { margin-top: 12px; padding: 12px; }
+.forecast-screen summary { cursor: pointer; font-weight: 600; }
+.forecast-screen textarea, .forecast-screen input, .forecast-screen select { color: var(--ink); background: #0b1822; border: 1px solid #526f80; padding: 7px; border-radius: 4px; max-width: 100%; }
+.forecast-screen textarea { display: block; width: 100%; margin: 9px 0; }
+.forecast-screen input[type=number] { width: 8ch; }
+.forecast-screen output { display: block; margin-top: 10px; color: #8de7d8; }
+.forecast-screen button { color: #0a1a21; background: #81ded1; border: 0; border-radius: 4px; padding: 8px 12px; font-weight: 650; cursor: pointer; }
+.forecast-screen :focus-visible { outline: 2px solid #72f1da; outline-offset: 3px; }
+@media (max-width: 950px) {
+  .forecast-screen .forecast-columns { grid-template-columns: minmax(0,1fr); }
+}

@@ -10,14 +10,18 @@ from urllib.request import urlopen
 def main():
     """Compare served assets and initial SCO projections to the release fixtures.
 
-    逐字节比较三个已安装网页文件，并核实两张告警、货架期库存和共享库存试算。
+    逐字节比较已安装的网页资源和预测快照，并核实两张告警、货架期库存和共享库存试算。
     """
     root = Path(__file__).resolve().parents[1]
     port = os.environ.get('BASKET_RESCUE_WEB_PORT', '52903')
     base = f'http://127.0.0.1:{port}/basket-rescue/'
-    for route, name in [('', 'index.html'), ('app.js', 'app.js'), ('suppliers.js', 'suppliers.js'), ('styles.css', 'styles.css')]:
+    for route, name in [('', 'index.html'), ('app.js', 'app.js'), ('suppliers.js', 'suppliers.js'), ('styles.css', 'styles.css'),
+                        ('command.js', 'command.js'), ('command.css', 'command.css'),
+                        ('lifecycle.js', 'lifecycle.js'), ('forecast.js', 'forecast.js')]:
         with urlopen(base + route, timeout=15) as response:
             assert response.read() == (root / 'web' / name).read_bytes(), name
+    with urlopen(base + 'forecast-data', timeout=15) as response:
+        assert response.read() == (root / 'data' / 'forecast-replay.json').read_bytes(), 'forecast-replay.json'
     with urlopen(base + 'data', timeout=15) as response:
         snapshot = json.load(response)
     assert {risk['orderId'] for risk in snapshot['risks']} == {'BR-DEMO-001', 'BR-LOT-001'}, snapshot['risks']

@@ -2,9 +2,13 @@
 
 The Basket Rescue archive contains the ObjectScript application, browser assets, synthetic inputs, bundled contest data and licenses. It requires Supply Chain Orchestrator and the `SC` namespace.
 
-## Install the local 1.2.0 release
+## Install 1.3.0
 
-From the matching source directory, run the following. The source distribution includes the weather adapter used by the Compose project. SCO loads its classes, official data and web assets from the IPM archive.
+From the matching checkout run `./install-ipm.sh /path/to/basket-rescue-1.3.0.tgz`, or omit the filename to build locally. Use `COMPOSE_PROJECT_NAME` and `BASKET_RESCUE_WEB_PORT` to select a dedicated project and free loopback port. The root URL now opens the rescue command center. Each order URL contains the selected order ID. The archive includes the browser assets, training-independent forecast replay, case history and ETA observation classes. [1.3 acceptance](acceptance-1.3.md)
+
+## Install the historical 1.2.0 release
+
+From the matching 1.2.0 source directory, run the following. The source distribution includes the weather adapter used by the Compose project. SCO loads its classes, official data and web assets from the IPM archive.
 
 ```sh
 export COMPOSE_PROJECT_NAME=basket-rescue-ipm-120

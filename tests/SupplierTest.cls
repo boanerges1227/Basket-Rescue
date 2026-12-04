@@ -31,7 +31,35 @@ ClassMethod Run(replay As %Boolean = 1)
     if future.status'="future" { throw ##class(%Exception.General).%New("Future order counted as due") }
     set mismatch=##class(BasketRescue.SupplierPerformance).Report("SUP-0001",future.order,.code)
     if code'=404 { throw ##class(%Exception.General).%New("Supplier context ignored") }
+    do ..ETA(line.receipts.%Get(0).shipment)
     write !,"BR_SUPPLIER_OK",!
+}
+
+/// 在回滚事务内变更真实运输 ETA，核对同值去重、改值产生新版本、回滚后原值与历史均保留。
+ClassMethod ETA(shipment As %String)
+{
+    set before=##class(BasketRescue.ForecastETA).History(shipment)
+    if 'before.%Size() { throw ##class(%Exception.General).%New("Missing initial ETA observation") }
+    set last=before.%Get(0),depth=$tlevel
+    try {
+        tstart
+        set current=##class(BasketRescue.ForecastETA).Observe(shipment)
+        if current'=last.version { throw ##class(%Exception.General).%New("Duplicate ETA version") }
+        set item=##class(SC.Data.SupplyShipment).uidIndexOpen(shipment,0)
+        set item.estimatedTimeOfArrival="2030-01-02 09:00:00"
+        $$$ThrowOnError(item.%Save())
+        set updated=##class(BasketRescue.ForecastETA).Observe(shipment)
+        if updated'=(current+1) { throw ##class(%Exception.General).%New("ETA revision not recorded") }
+        if ##class(BasketRescue.ForecastETA).Observe(shipment)'=updated { throw ##class(%Exception.General).%New("ETA replay duplicated") }
+        set entry=##class(BasketRescue.ForecastETA).History(shipment).%Get(0)
+        if (entry.observedUTC="")||(entry.eta=last.eta) { throw ##class(%Exception.General).%New("ETA evidence missing") }
+        trollback 1
+    } catch error {
+        if $tlevel>depth { trollback 1 }
+        throw error
+    }
+    if ##class(BasketRescue.ForecastETA).History(shipment).%Get(0).version'=last.version { throw ##class(%Exception.General).%New("ETA transaction was not rolled back") }
+    write !,"BR_ETA_OK",!
 }
 
 /// 执行真实 MDX，按供应商切片核对数值，百分比按前端展示精度比较。

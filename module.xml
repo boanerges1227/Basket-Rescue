@@ -3,7 +3,7 @@
   <Document name="basket-rescue.ZPM">
     <Module>
       <Name>basket-rescue</Name>
-      <Version>1.2.0</Version>
+      <Version>1.3.0</Version>
       <Description>Compare and execute whole-order holiday basket rescue plans in Supply Chain Orchestrator.</Description>
       <Packaging>module</Packaging>
       <SourcesRoot>ipm</SourcesRoot>

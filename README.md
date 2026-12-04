@@ -2,7 +2,15 @@
 
 English · [简体中文](README.zh-CN.md)
 
-**Basket Rescue 1.2.0** connects three warehouse decisions in InterSystems Supply Chain Orchestrator. See which suppliers delivered in full by the requested date, pick a lot that meets shelf-life policy, and follow an outdoor humidity alert to its SCO Issue. A linked order lets you transfer 40 units and dispatch 273 baskets.
+**Basket Rescue 1.3.0** opens on an order rescue command center. Move the arrival-time slider to see when an order will miss cutoff, post its warehouse shipment, then record what the customer actually accepted. The forecast view replays which purchase orders a team with five follow-up slots per day could have prioritized.
+
+## Try the command center
+
+Run `./start.sh` and open the [local command center](http://127.0.0.1:52873/basket-rescue/#/command/BR-LOT-001). On the shelf-life order move arrival from 15:00 to 15:40. Thirty minutes of assembly changes the margin from 30 minutes early to 10 minutes late. The slider changes the scenario only. [Command center screenshot](docs/media/rescue-command.png)
+
+Start `./dispatch-session.py BR-LOT-001 --actor Alex` for an order-scoped posting session. From **Order command center**, claim the order. Use **Open order** to reserve, ship, receive and assemble. After dispatch, return to the same order and record customer acceptance, a partial receipt or a discrepancy. Replacement shipments have their own native shipment lines. The optional local `--allow-writeoff` flag authorizes discrepancy write-offs for that session. [Acceptance and upgrade](docs/acceptance-1.3.md)
+
+Open [Purchase risk forecast](http://127.0.0.1:52873/basket-rescue/#/forecast) to inspect a daily shortlist, open the actual receipts and download the predictions. In the seven-day holdout the baseline found 27 late orders and logistic regression found 28 across 32 follow-ups. The operational queue uses the baseline because the candidate missed the promotion criteria. [Model and evaluation](docs/forecast.md)
 
 ## Five-minute warehouse walkthrough
 

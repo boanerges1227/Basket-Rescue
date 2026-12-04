@@ -14,6 +14,7 @@ ClassMethod Refresh()
         &sql(DELETE FROM BasketRescue.SupplierOrder)
         if SQLCODE<0 { throw ##class(%Exception.SQL).CreateFromSQLCODE(SQLCODE,%msg) }
         do ##class(BasketRescue.SupplierImport).LoadNative(##class(BasketRescue.Assets).DataFile("crunchco/supplier-sources.json"))
+        do ##class(BasketRescue.ForecastETA).CaptureLinked()
         tcommit
         $$$ThrowOnError(##class(%DeepSee.Utils).%BuildCube("BasketRescueSupplier"))
         set spec=##class(%DynamicObject).%FromJSONFile(##class(BasketRescue.Assets).DataFile("supplier-kpi.json"))
@@ -43,7 +44,9 @@ ClassMethod Report(supplier As %String, order As %String, Output code As %Intege
         &sql(SELECT Detail INTO :detail FROM BasketRescue.SupplierOrder WHERE Supplier=:supplier AND OrderUID=:order)
         if SQLCODE<0 { throw ##class(%Exception.SQL).CreateFromSQLCODE(SQLCODE,%msg) }
         if SQLCODE=100 { set code=404 quit {"error":"Purchase order not found for supplier"} }
-        quit ##class(%DynamicObject).%FromJSON(detail)
+        set purchase=##class(%DynamicObject).%FromJSON(detail)
+        do ##class(BasketRescue.ForecastETA).Enrich(purchase)
+        quit purchase
     }
     if supplier'="" {
         set result.supplier=supplier,result.orders=[]

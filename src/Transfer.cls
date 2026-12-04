@@ -227,6 +227,8 @@ ClassMethod Apply(planId As %Integer, minute As %Integer, spec As %DynamicObject
     set receipt.Note="Waiting covers "_comparison.wait.readyBaskets_" of "_snapshot.basketsOrdered_" baskets on time. Transfer covers all "_comparison.transfer.readyBaskets_" baskets. Arrival minute "_receipt.ArrivalMinute_", ready to ship minute "_(receipt.ArrivalMinute+spec.assemblyMinutes)_", carrier cutoff minute "_spec.carrierCutoffMinutes_". Incremental freight CNY "_plan.Fee_"."
     set sc=receipt.%Save()
     $$$ThrowOnError(sc)
+    // 将预测、候选方案和选择理由与本次成功预留一同提交。
+    do ##class(BasketRescue.Lifecycle).Freeze(key,spec,snapshot,comparison,stock,receipt)
     quit receipt.Receipt("confirmed")
 }
 }

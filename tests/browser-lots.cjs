@@ -10,7 +10,7 @@ async function checkLotFinder() {
     const page = await browser.newPage({viewport: {width: 390, height: 844}});
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
-    await page.goto(base);
+    await page.goto(base + '#/lots');
     const product = page.getByRole('combobox', {name: 'Product', exact: true});
     const submit = page.getByRole('button', {name: 'Find lot', exact: true});
     const pick = page.getByRole('heading', {name: 'Next eligible lot'});

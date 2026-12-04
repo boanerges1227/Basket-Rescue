@@ -62,6 +62,7 @@ ClassMethod LoadShelfOrder()
     do ##class(BasketRescue.SupplierPerformance).Refresh()
     do ##class(BasketRescue.Humidity).Seed()
     do ##class(BasketRescue.ShelfOrder).Seed()
+    do ##class(BasketRescue.Lifecycle).Seed()
     do ##class(BasketRescue.Demo).Refresh()
 }
 

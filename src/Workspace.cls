@@ -8,6 +8,12 @@ XData UrlMap
 {
 <Routes>
   <Route Url="/" Method="GET" Call="Index"/>
+  <Route Url="/command.js" Method="GET" Call="CommandScript"/>
+  <Route Url="/command.css" Method="GET" Call="CommandStyle"/>
+  <Route Url="/forecast.js" Method="GET" Call="ForecastScript"/>
+  <Route Url="/lifecycle.js" Method="GET" Call="LifecycleScript"/>
+  <Route Url="/lifecycle" Method="GET" Call="Lifecycle"/>
+  <Route Url="/forecast-data" Method="GET" Call="ForecastData"/>
   <Route Url="/suppliers.js" Method="GET" Call="SupplierScript"/>
   <Route Url="/suppliers" Method="GET" Call="Suppliers"/>
   <Route Url="/app.js" Method="GET" Call="Script"/>
@@ -18,10 +24,10 @@ XData UrlMap
 </Routes>
 }
 
-/// Serve one of the three fixed assets installed alongside the durable database.
+/// 静态文件已编码为 UTF-8，直接输出原始字节可避免 CSP 对文本样式表二次编码。
 ClassMethod Asset(name As %String, mime As %String) As %Status [ Private ]
 {
-    set %response.ContentType=mime
+    set %response.ContentType=mime,%response.NoCharSetConvert=1
     do %response.SetHeader("X-Content-Type-Options","nosniff")
     do %response.SetHeader("Cache-Control","no-cache")
     do %response.SetHeader("Content-Security-Policy","default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'none'; frame-ancestors 'self'")
@@ -34,6 +40,33 @@ ClassMethod Asset(name As %String, mime As %String) As %Status [ Private ]
 
 /// Serve the workspace entry point.
 ClassMethod Index() As %Status { quit ..Asset("index.html","text/html; charset=utf-8") }
+
+/// 提供仓库指挥台的固定资源 command.js。
+ClassMethod CommandScript() As %Status { quit ..Asset("command.js","application/javascript; charset=utf-8") }
+
+/// 提供仓库指挥台的固定资源 command.css。
+ClassMethod CommandStyle() As %Status { quit ..Asset("command.css","text/css; charset=utf-8") }
+
+/// 提供仓库指挥台的固定资源 forecast.js。
+ClassMethod ForecastScript() As %Status { quit ..Asset("forecast.js","application/javascript; charset=utf-8") }
+
+/// 提供仓库指挥台的固定资源 lifecycle.js。
+ClassMethod LifecycleScript() As %Status { quit ..Asset("lifecycle.js","application/javascript; charset=utf-8") }
+
+/// 读取一张订单的职责、处置与签收历史。
+ClassMethod Lifecycle() As %Status { quit ##class(BasketRescue.Lifecycle).Serve() }
+
+/// 以文件流返回离线回放，保留全部逐日预测和留出集结果。
+ClassMethod ForecastData() As %Status
+{
+    set %response.ContentType="application/json; charset=utf-8",%response.NoCharSetConvert=1
+    do %response.SetHeader("Cache-Control","no-cache")
+    set stream=##class(%Stream.FileBinary).%New()
+    set sc=stream.LinkToFile(##class(BasketRescue.Assets).DataFile("forecast-replay.json"))
+    if $$$ISERR(sc) { quit sc }
+    do stream.OutputToDevice()
+    quit $$$OK
+}
 
 /// Serve the browser navigation and views.
 ClassMethod Script() As %Status { quit ..Asset("app.js","application/javascript; charset=utf-8") }
@@ -76,9 +109,13 @@ ClassMethod Data() As %Status
     do %response.SetHeader("Cache-Control","no-store")
     try {
         set view=$get(%request.Data("view",1)),key=$get(%request.Data("key",1)),after=$get(%request.Data("after",1))
-        if (view'="")&&($listfind($listbuild("home","risks","records","receipt","orders","warehouse"),view)=0) { set %response.Status="400 Bad Request" write "{}" quit }
+        if (view'="")&&($listfind($listbuild("home","risks","records","receipt","orders","warehouse","command"),view)=0) { set %response.Status="400 Bad Request" write "{}" quit }
         if ($length(key)>120)||($length(after)>120)||((view="records")&&(after'="")&&(after'?1.18N))||((view="receipt")&&(key'?1.18N)) { set %response.Status="400 Bad Request" write "{}" quit }
-        set payload=..Snapshot(view,key,after)
+        if view="command" {
+            set filter=$get(%request.Data("filter",1),"all")
+            if ((after'="")&&(after'?1.9N))||('$listfind($listbuild("all","open","unassigned","exceptions"),filter)) { set %response.Status="400 Bad Request" write "{}" quit }
+            set payload=##class(BasketRescue.Command).Project(key,+after,filter)
+        } else { set payload=..Snapshot(view,key,after) }
         do payload.%ToJSON()
     } catch problem {
         set %response.Status="500 Internal Server Error"

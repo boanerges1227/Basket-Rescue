@@ -25,7 +25,12 @@ ClassMethod Post(order As %String, id As %String, action As %String, timing As %
             set result=..Apply(receipt,plan,action)
         }
         // A later recipe row can fail after earlier materials have been debited.
-        if result.%IsDefined("error") { trollback 1 } else { tcommit }
+        if result.%IsDefined("error") { trollback 1 }
+        else {
+            // 操作人和原生过账同一事务写入，重试保留第一次操作身份。
+            if result.status="posted" { do ##class(BasketRescue.Lifecycle).RecordActor(order,action) }
+            tcommit
+        }
     } catch problem {
         trollback 1
         lock -^BasketRescueMovement(wh)
