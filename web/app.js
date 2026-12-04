@@ -385,7 +385,14 @@
     try { orderKey=decodeURIComponent(id||''); } catch { main.innerHTML=missing('Invalid link.'); return; }
     document.querySelectorAll('nav a').forEach(a=>a.removeAttribute('aria-current'));
     const showLots = section==='lots' || (section==='risks' && orderKey==='lots');
-    document.querySelector(section==='command'?'#command-nav':section==='forecast'?'#forecast-nav':showLots?'#lot-nav':['warehouse','suppliers'].includes(section)?'#warehouse-nav':section==='records'?'#record-nav':'#risk-nav').setAttribute('aria-current','page');
+    const currentTab = document.querySelector(section==='command'?'#command-nav':section==='forecast'?'#forecast-nav':showLots?'#lot-nav':['warehouse','suppliers'].includes(section)?'#warehouse-nav':section==='records'?'#record-nav':'#risk-nav');
+    currentTab.setAttribute('aria-current','page');
+    // 窄屏直接打开订单或凭据时，只移动导航栏，让当前页签进入视野。
+    const nav = currentTab.parentElement;
+    const bounds = nav.getBoundingClientRect();
+    const active = currentTab.getBoundingClientRect();
+    if (active.left < bounds.left) nav.scrollLeft += active.left - bounds.left;
+    else if (active.right > bounds.right) nav.scrollLeft += active.right - bounds.right;
     document.body.classList.toggle('command-view',section==='command');
     if (section==='command' || section==='forecast') {
       const container=document.createElement('section');
@@ -398,14 +405,16 @@
       const onTime=model.suppliers.reduce((n,r)=>n+r.onTime,0);
       const percent=due ? (100*onTime/due).toFixed(2)+'%' : '—';
       const humidity=w.rh === '' ? 'No observation' : w.rh+'% RH';
+      // 运营指标和订单入口放在同一列，较长的环境证据独立展开，窄屏按文档顺序排列。
       main.innerHTML=heading('Warehouse overview','CrunchCo Distribution Center · LOC-WARE-001 · Harrisburg, PA')+
+        '<div class="warehouse-grid"><div>'+
         panel('CrunchCo snapshot · 11 December 2026',metrics([['Lots expiring in 0–21 days',model.shortLife],['Orders received in full by due date',percent]])+
           '<a class="btn" href="#/lots/PART004">Inspect gingerbread lots</a> <a class="btn" href="#/suppliers">Review suppliers and purchase orders</a> <a class="btn" href="/csp/sc/_DeepSee.UserPortal.DashboardViewer.zen?DASHBOARD=Basket%20Rescue/Warehouse.dashboard">Native BI dashboard (sign-in)</a>')+
+        panel('Basket orders · simulated dispatch clock',metrics([['Open shortage orders',model.openOrders],['Orders shipped by cutoff',model.savedOrders]])+
+          '<a class="btn" href="#/risks">Open shortage orders</a> <a class="btn" href="#/records">Shipment receipts</a>')+'</div>'+
         panel('Outdoor humidity',facts([['Source',w.source || w.mode],['Data status',w.dataStatus],['Last observation (UTC)',w.observedUTC],['Relative humidity',humidity],['Alert opened (UTC)',w.startedUTC],['Alert duration (hours)',w.durationHours],['Active issue',w.issueId || 'None']])+
           '<p>'+escape(w.advice)+'</p>'+ (w.issueId ? `<a class="btn" href="/api/SC/scdata/v1/issues/${key(w.issueId)}">Open SCO issue (sign-in)</a> ` : '')+
-          '<a class="btn" href="#/warehouse/live">Live weather</a> <a class="btn" href="#/warehouse">Replay</a>'+humidityHistory(w))+
-        panel('Basket orders · simulated dispatch clock',metrics([['Open shortage orders',model.openOrders],['Orders shipped by cutoff',model.savedOrders]])+
-          '<a class="btn" href="#/risks">Open shortage orders</a> <a class="btn" href="#/records">Shipment receipts</a>');
+          '<a class="btn" href="#/warehouse/live">Live weather</a> <a class="btn" href="#/warehouse">Replay</a>'+humidityHistory(w))+'</div>';
     } else if (section==='suppliers') {
       const context=new URLSearchParams(location.hash.split('?')[1] || '');
       const container=document.createElement('section');

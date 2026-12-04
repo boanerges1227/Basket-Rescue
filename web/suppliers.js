@@ -128,6 +128,7 @@
   // 每次使用独立视图节点，旧请求在用户导航后完成时不会覆盖当前页面。
   window.renderSuppliers = async function renderSuppliers(container, {supplier, order} = {}) {
     const root = el('div');
+    root.className = 'supplier-screen';
     root.append(el('p', 'Loading supplier performance…'));
     container.replaceChildren(root);
     const params = new URLSearchParams();

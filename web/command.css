@@ -1,34 +1,5 @@
-/* 指挥台使用局部主题，旧版效期、供应商和发运查询继续使用原有布局。 */
-body:has(.rc-console) {
-  color-scheme: dark;
-  background: #0b1321;
-  color: #eaf1fc;
-}
-
-body:has(.rc-console) > header {
-  background: #101c2b;
-  border-bottom: 1px solid #2b394d;
-}
-body:has(.rc-console) .bar,
-main:has(.rc-console) { width: min(1530px, 95%); }
-body:has(.rc-console) .brand { color: #f1f5fb; }
-body:has(.rc-console) .mark { background: #55e6ce; color: #05272d; }
-body:has(.rc-console) nav a { color: #b7c7d9; }
-body:has(.rc-console) nav a[aria-current] { border-color: #5adfce; color: white; }
-body:has(.rc-console) .env { color: #83c9c2; }
-main:has(.rc-console) { padding: 30px 0 52px; }
-
+/* 指挥台专用的队列、调度图与凭据布局，共享色板定义在 styles.css。 */
 .rc-console {
-  --rc-paper: #152133;
-  --rc-surface: #19273a;
-  --rc-line: #324259;
-  --rc-hair: #29394d;
-  --rc-main: #edf4fd;
-  --rc-muted: #a9b9cc;
-  --rc-cyan: #65e4d1;
-  --rc-amber: #ffc579;
-  --rc-coral: #ff998d;
-  --rc-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
   color: var(--rc-main);
   font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
   font-variant-numeric: tabular-nums;
@@ -183,10 +154,6 @@ main:has(.rc-console) { padding: 30px 0 52px; }
   .rc-empty { grid-column:2; }
 }
 @media (max-width:640px) {
-  main:has(.rc-console), body:has(.rc-console) .bar { width:94%; }
-  body:has(.rc-console) header nav { overflow-x:auto; gap:14px; }
-  body:has(.rc-console) header nav a { flex-shrink:0; }
-  main:has(.rc-console) { padding-top:18px; }
   .rc-heading { align-items:flex-start; flex-wrap:wrap; margin-bottom:14px; }
   .rc-heading p { font-size:12px; }
   .rc-tools { font-size:12px; }
