@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Exercise the live lot lookup through the gateway. 通过网关测试真实批次响应。"""
+"""Exercise live lot lookup through the gateway."""
 
 import json
 import os
@@ -8,7 +8,7 @@ from urllib.request import urlopen
 
 
 def lookup(query):
-    """Read the actual HTTP status and JSON response. 读取接口状态与 JSON。"""
+    """Read the HTTP status and JSON response."""
     port = os.environ.get("BASKET_RESCUE_WEB_PORT", "52873")
     url = f"http://127.0.0.1:{port}/basket-rescue/lots/next?{query}"
     try:
@@ -22,7 +22,7 @@ def lookup(query):
 
 
 def main():
-    """Check a real lot, absence and invalid parameters. 验证推荐、跳过原因、目录和非法参数。"""
+    """Check lot selection, exclusion reasons, the catalog and invalid parameters."""
     status, data = lookup("item=PART002")
     assert status == 200 and data["asOf"] == "2026-12-11", (status, data)
     assert data["cutoff"] == "2027-01-01", data

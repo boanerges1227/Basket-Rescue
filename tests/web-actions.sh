@@ -22,7 +22,7 @@ curl -fsS -c "$tempdir/cookie" "$start"
 check 403 -b "$tempdir/cookie" -H "Origin: https://example.invalid" -H 'X-Basket-Rescue: dispatch'
 check 404 -b "$tempdir/cookie" -H "Origin: $origin" -H 'X-Basket-Rescue: dispatch'
 echo "PASS: one-use start link, authenticated commands, fixed origin and order"
-# 操作员 Cookie 只在 /basket-rescue/ 下生效，两个原生入口应直接跳到固定网关，由 SCO 验证身份。
+# The operator cookie is scoped to /basket-rescue/. Native pages redirect to SCO for authentication.
 gateway="http://127.0.0.1:${BASKET_RESCUE_WEB_PORT:-52873}"
 for path in '/csp/sc/_DeepSee.UserPortal.DashboardViewer.zen?DASHBOARD=Basket%20Rescue/Warehouse.dashboard' '/csp/sc/_DeepSee.UserPortal.DashboardViewer.zen?DASHBOARD=Basket%20Rescue/Warehouse-zh-CN.dashboard' '/api/SC/scdata/v1/issues/BR-HUM-replay-1797130800'; do
     redirect=$(curl -fsS -b "$tempdir/cookie" -o /dev/null -w '%{http_code} %{redirect_url}' "$origin$path")
@@ -30,7 +30,7 @@ for path in '/csp/sc/_DeepSee.UserPortal.DashboardViewer.zen?DASHBOARD=Basket%20
 done
 echo "PASS: native dashboard and issue links reach the SCO gateway"
 
-# 同一签名会话只能处理授权订单；履约动作必须使用 JSON 与可信服务端身份。
+# The session may act only on its assigned order. Lifecycle writes require JSON and the server-provided identity.
 endpoint="$origin/basket-rescue/actions/BR-UNKNOWN/lifecycle"
 check 404 -b "$tempdir/cookie" -H "Origin: $origin" -H 'X-Basket-Rescue: dispatch'
 endpoint="$origin/basket-rescue/actions/BR-WEB-001/lifecycle"

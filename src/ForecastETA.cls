@@ -1,8 +1,8 @@
-/// 原生运输 ETA 的观测版本。接入后用实际观测 UTC 标记变化，离线训练仍使用固定采购事实。
+/// Version observed changes to native shipment ETAs with UTC timestamps. Offline training uses frozen purchase facts.
 Class BasketRescue.ForecastETA Extends %RegisteredObject
 {
 
-/// 样例刷新只记录关联本应用采购单的运输，重复导入相同 ETA 不增加版本。
+/// Record shipments linked to application purchase orders. Importing the same ETA again keeps its existing version.
 ClassMethod CaptureLinked()
 {
     set rows=##class(%SQL.Statement).%ExecDirect(,"SELECT DISTINCT l.supplyShipmentId AS Ship FROM SC_Data.SupplyShipmentLine l JOIN BasketRescue.SupplierOrder o ON l.purchaseOrderId=o.OrderUID")
@@ -10,11 +10,11 @@ ClassMethod CaptureLinked()
     if rows.%SQLCODE<0 { throw ##class(%Exception.SQL).CreateFromSQLCODE(rows.%SQLCODE,rows.%Message) }
 }
 
-/// 运输更新方可在持久化新 ETA 的同一事务调用本方法。未发生变化时返回已有版本号。
+/// Call this in the shipment update transaction. An unchanged ETA returns the existing version.
 ClassMethod Observe(shipment As %String) As %Integer
 {
     if (shipment="")||($length(shipment)>120) { throw ##class(%Exception.General).%New("Invalid shipment identifier") }
-    // 原生 uid 使用不区分大小写的 SQL 排序规则，DISTINCT 与详情需使用同一索引键。
+    // Use the same index key for DISTINCT and detail queries because the native UID collation is case-insensitive.
     set shipment=$zconvert(shipment,"U")
     lock +^BasketRescueETA(shipment):10
     if '$test { throw ##class(%Exception.General).%New("Shipment ETA busy") }
@@ -39,7 +39,7 @@ ClassMethod Observe(shipment As %String) As %Integer
     quit version
 }
 
-/// 最近 25 次实际观测按版本倒序返回；空 ETA 的清除操作也有自己的版本。
+/// Return the 25 most recent observations in descending version order, including changes that clear the ETA.
 ClassMethod History(shipment As %String) As %DynamicArray
 {
     set shipment=$zconvert(shipment,"U")
@@ -52,7 +52,7 @@ ClassMethod History(shipment As %String) As %DynamicArray
     quit result
 }
 
-/// 仅在采购单详情按已验证的运输编号填入版本历史，避免全仓报表加载所有日志。
+/// Attach history only to verified shipment IDs in the selected PO detail, avoiding a warehouse-wide history scan.
 ClassMethod Enrich(detail As %DynamicObject)
 {
     set lines=detail.lines.%GetIterator()

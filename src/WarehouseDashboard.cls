@@ -1,4 +1,4 @@
-/// 四个原生透视部件共享一个仓库看板，分别连接批次、供应商、环境告警和救单操作。
+/// Connect four native pivot widgets for lots, suppliers, environmental alerts and rescue operations to one warehouse dashboard.
 Class BasketRescue.WarehouseDashboard Extends %DeepSee.UserLibrary.Container
 {
 
@@ -43,7 +43,7 @@ XData Contents [ XMLNamespace = "http://www.intersystems.com/deepsee/library" ]
       <control name="OpenReceipts" location="widget" type="button" action="navigate" label="Shipment receipts" targetProperty="/basket-rescue/?lang=en#/records"/>
     </widget>
   </dashboard>
-  <!-- 两套透视表共享 MDX 和明细定义；独立的显示名称允许访客直接切换看板语言。 -->
+  <!-- Both pivot sets share MDX and listing definitions. Distinct display names let visitors switch dashboard languages. -->
   <pivot name="Shelf life-zh-CN" folderName="Basket Rescue" cubeName="BasketRescueWarehouse" shared="true" public="true" autoExecute="true" listing="LotsZH">
     <rowLevel spec="[ShelfLifeZH].[H1].[Window].Members" text="效期区间"/>
     <columnLevel spec="[Measures].[%COUNT]" text="批次数" levelCaption="批次数"/>

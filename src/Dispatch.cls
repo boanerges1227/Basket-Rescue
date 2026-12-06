@@ -49,14 +49,16 @@ ClassMethod Compare(snapshot As %DynamicObject, spec As %DynamicObject, route As
     set needed = $select(gap>inbound:gap-inbound,1:0)
     set free = route.onHand - route.reserved
     // A physically free donor lot must also qualify on the frozen packing day.
-    // 来源仓未预留的实物库存仍须满足装箱日的效期规则。
     if route.%IsDefined("eligibleFree") && (route.eligibleFree<free) { set free=route.eligibleFree }
     set move = $select(free<needed:free,1:needed)
     set arrived = $select(route.transitMinutes<=assembleBy:move,1:0)
     set result = {}, result.scenario = route.id, result.latestAssemblyMinutes = assembleBy
     set result.latestDepartureMinutes = assembleBy - route.transitMinutes
     set result.wait = ..Outcome(snapshot,spec.component,inbound,assembleBy,0)
-    set result.transfer = ..Outcome(snapshot,spec.component,inbound+arrived,assembleBy,$select(move>0:spec.transferFeeCNY,1:0))
+    // Charge per-unit freight on the transferred quantity. Fixed charges apply only when goods move.
+    set fee=0
+    if move>0 { set fee=spec.transferFeeCNY+(move*spec.transferUnitFreightCNY) }
+    set result.transfer = ..Outcome(snapshot,spec.component,inbound+arrived,assembleBy,fee)
     set result.transfer.freeAtB = free, result.transfer.proposedBoxes = move
     set result.transfer.arrivalMinutes = route.transitMinutes, result.transfer.boxesInTime = arrived
 

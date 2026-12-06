@@ -1,12 +1,13 @@
-/// 多线路分配的仓库余额、线路选择和逐单运费明细。
+/// Track warehouse balances, choose transfer routes and itemize freight for each allocation.
 Class BasketRescue.AllocationNetwork Extends %RegisteredObject
 {
 
-/// 从同一快照初始化所有线路。源仓库存按仓和 SKU 计数，与该仓有多少条线路无关。
+/// Initialize routes from one snapshot. Count stock once per source warehouse and SKU.
 ClassMethod Init(spec As %DynamicObject, ByRef state)
 {
     set base=spec.route,state("balance",spec.source,base.sku)=base.onHand-base.reserved
     set state("lane","BR-BASE")=$listbuild(spec.source,base.departureMinute+base.transitMinutes,base.fixedFreightCNY,base.unitFreightCNY)
+    if 'spec.%IsDefined("network") { quit }
     set warehouses=spec.network.donors.%GetIterator()
     while warehouses.%GetNext(.source,.stock) {
         set parts=stock.%GetIterator()
@@ -18,7 +19,7 @@ ClassMethod Init(spec As %DynamicObject, ByRef state)
     }
 }
 
-/// 汇总能赶上本单装配截止时间的供货仓。一个仓即使有多个可用班次也只计算一次。
+/// Sum donors that can reach the order by its assembly deadline, counting each warehouse once.
 ClassMethod Available(sku As %String, deadline As %Integer, ByRef state) As %Integer
 {
     set total=0,id=""
@@ -32,7 +33,7 @@ ClassMethod Available(sku As %String, deadline As %Integer, ByRef state) As %Int
     quit total
 }
 
-/// 整单齐套后才扣库存。按本次可运数量摊分新增运费，用交叉乘法比较，平价时沿用线路号顺序。
+/// After confirming the whole order, compare incremental costs per available unit by cross multiplication. Break ties by route ID.
 ClassMethod Draw(sku As %String, qty As %Integer, deadline As %Integer, ByRef state) As %DynamicArray
 {
     set transfers=[]
@@ -56,7 +57,7 @@ ClassMethod Draw(sku As %String, qty As %Integer, deadline As %Integer, ByRef st
     quit transfers
 }
 
-/// 汇总实际使用的线路和运费，每条线路的固定费用只在第一笔调拨计入。
+/// Summarize freight for routes actually used. Charge each fixed fee once.
 ClassMethod Finish(result As %DynamicObject, ByRef state)
 {
     set result.routes=[],id=""

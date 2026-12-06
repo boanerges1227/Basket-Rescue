@@ -1,4 +1,4 @@
-// 页面按原始业务数据渲染。切换语言只更新现有文字节点，保留焦点、表单草稿、筛选与滑块。
+// Update existing labels when switching languages so controls retain focus, drafts, filters and slider values.
 (() => {
   'use strict';
   const preference = 'basket-rescue-language';
@@ -9,7 +9,7 @@
   const attributes = ['aria-label', 'aria-description', 'aria-valuetext', 'placeholder', 'title', 'alt'];
   const excluded = 'script,style,code,pre,[translate="no"],[contenteditable="true"]';
 
-  // Cookie 让同一主机下的只读看板和不同端口的操作员会话共享语言；禁用存储时仍可切换。
+  // Share language across ports on the same host using a cookie and allow switching when storage is disabled.
   function preferredLanguage() {
     let saved;
     try {
@@ -27,7 +27,7 @@
     return 'en';
   }
   let lang = preferredLanguage();
-  // 原生看板回到工作台时携带界面语言，识别后恢复简洁的业务深链接。
+  // Restore the language carried by a native dashboard link and then shorten the business URL.
   const entry = new URL(location.href);
   const linkedLanguage = entry.searchParams.get('lang');
   if (supported.includes(linkedLanguage)) {
@@ -37,7 +37,7 @@
     history.replaceState(history.state,'', entry);
   }
 
-  // 整句优先于模板，最后分别处理时间轴中独立的字段，保留原始编号、数值与空格。
+  // Prefer complete phrases, then templates and timeline fields, preserving identifiers, numbers and whitespace.
   function chinese(source) {
     if (labels.has(source)) return labels.get(source);
     for (const [expression, format] of patterns) {
@@ -50,14 +50,14 @@
     return source;
   }
 
-  // 外层留白有时用于分隔链接或数量，翻译时仅替换中间的可见文字。
+  // Translate visible text inside its surrounding whitespace to preserve spacing next to links and quantities.
   function text(value) {
     if (lang === 'en' || typeof value !== 'string' || !/[a-z]/i.test(value)) return value;
     const key = value.trim();
     return value.replace(key, () => chinese(key));
   }
 
-  // 按节点和属性分别保存原文；业务异步写入新内容时重新取源，确保往返切换无损。
+  // Track original node and attribute values and rebase them when asynchronous business updates arrive.
   function update(node, field, current, write) {
     let record = originals.get(node);
     if (!record) { record = new Map(); originals.set(node, record); }
@@ -68,7 +68,7 @@
     if (output !== current) write(output);
   }
 
-  // 只改展示文字和辅助名称，不触碰表单值、URL、事件绑定与原生记录。
+  // Translate labels and accessible names while preserving form values, URLs, event handlers and records.
   function translateTree(node) {
     if (node.nodeType === Node.TEXT_NODE) {
       if (node.parentElement && !node.parentElement.closest(excluded + ',textarea') && node.data.trim())
@@ -98,7 +98,7 @@
     }
   });
 
-  // 刷新整个语言层，包括导航的选中项、屏幕阅读器语言以及窗口标题。
+  // Refresh navigation, document language, accessible labels and window title.
   function paint() {
     document.documentElement.lang = lang;
     for (const button of document.querySelectorAll('[data-language]'))
@@ -112,7 +112,7 @@
     }
   }
 
-  // 每个界面登记自己领域的固定术语和带变量句式，共用语言选择及还原逻辑。
+  // Register domain labels and variable expressions with the shared translation and restoration mechanism.
   function add(dictionary, templates = []) {
     for (const [en, zh] of Object.entries(dictionary)) labels.set(en, zh);
     patterns.push(...templates);
@@ -125,12 +125,12 @@
     'Start link expired.':'启动链接已过期。', 'Use the local session address.':'请使用本地会话地址。'
   });
 
-  // 记录本机偏好；即使浏览器禁用持久存储，本页仍能立即切换。
+  // Persist the local preference when storage is available and always apply it in the current tab.
   function savePreference(next) {
     try { localStorage.setItem(preference,next); } catch {}
     try { document.cookie = preference + '=' + next + '; Path=/basket-rescue/; Max-Age=31536000; SameSite=Strict'; } catch {}
   }
-  // 切换只更改展示语言，不会重复触发订单操作。
+  // Switching the display language must never repeat an order action.
   function switchLanguage(next) {
     if (!supported.includes(next)) return;
     savePreference(next);

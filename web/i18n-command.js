@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  // 业务校验来自生命周期服务和本地操作员网关；保留原始技术错误编号。
+  // Translate business validation from the lifecycle service and operator gateway while retaining technical error IDs.
   const errors = {
     'Replacement inventory busy':'补发库存正忙',
     'Shipment evidence is missing':'缺少发运凭据',
@@ -202,7 +202,7 @@
     'Post case action':'提交订单操作'
   };
 
-  // 时间轴在跨日时保留相对天数；分钟和时间值由原始场景计算。
+  // Preserve the relative day offset and derive displayed times from the scenario.
   const time = value => value.replace(/\(([+-]\d+)d\)/g, '（$1 天）');
   const patterns = [
     [/^(.+) · Rescue command · Basket Rescue$/, (_,order) => `${order} · ${labels['Rescue command']} · Basket Rescue`],
@@ -236,7 +236,7 @@
     [/^([\d.]+) unreserved finished baskets in the replacement bin\.$/, (_,n) => `补发库位有 ${n} 个尚未预留的成品礼篮。`]
   ];
 
-  // IRIS 的异常有时带有类名和错误编号，仅替换其中可识别的业务消息。
+  // IRIS errors may contain a class name and code. Translate only recognized business messages.
   const messages = Object.keys(errors).sort((a,b) => b.length - a.length).map(message => message.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|');
   patterns.push([new RegExp('^((?:ERROR\\b|<)[\\s\\S]*?)(' + messages + ')([\\s\\S]*)$'),
     (_,prefix,message,suffix) => prefix + errors[message] + suffix]);

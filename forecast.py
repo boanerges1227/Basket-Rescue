@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""离线重放 CrunchCo 采购单的次日齐套风险，仅依赖 Python 标准库。"""
+"""Replay next-day shortages for CrunchCo purchase orders using the Python standard library."""
 import argparse
 from collections import Counter, defaultdict
 import csv
@@ -21,7 +21,7 @@ FEATURES = ['missingShare', 'supplierLateRate', 'openLineShare', 'orderAgeDays']
 
 
 def read_inputs():
-    """锁定上游字节和行数；校验失败时停止生成，保留已有离线报告。"""
+    """Verify upstream bytes and row counts before replacing an existing report."""
     manifest = json.loads((INPUT / 'supplier-sources.json').read_text())
     tables = {}
     for entry in manifest['files']:
@@ -35,12 +35,12 @@ def read_inputs():
 
 
 def day_before(value):
-    """将要求日回退一个日历日，预测统一在该日日终产生。"""
+    """Produce the forecast at the end of the calendar day before delivery is due."""
     return (date.fromisoformat(value) - timedelta(days=1)).isoformat()
 
 
 def receipt_indices(tables):
-    """按原生采购行汇总带实际签收日期的收货，避免把运输 ETA 当成实收。"""
+    """Aggregate actual receipts by purchase line and keep shipment ETAs separate."""
     lines = defaultdict(list)
     receipts = defaultdict(list)
     ships = {s['ID']: s for s in tables['supplyShipments']}
@@ -55,7 +55,7 @@ def receipt_indices(tables):
 
 
 def line_snapshot(rows, receipts, cutoff):
-    """逐行按观察日累计拆分收货并截断超收；用各行未满足比例的均值避免混算单位。"""
+    """Accumulate split receipts through the observation date, cap overdelivery and average fractions across units."""
     missing = []
     ratios = []
     for row in rows:
@@ -72,7 +72,7 @@ def line_snapshot(rows, receipts, cutoff):
 
 
 def observations(tables):
-    """按要求日向前走，行状态取日前实收，供应商历史只包含观察日前已到期采购单。"""
+    """Walk due dates forward, using receipts visible at cutoff and supplier history from previously matured orders."""
     lines, receipts = receipt_indices(tables)
     grouped = defaultdict(list)
     next_day = (date.fromisoformat(SNAPSHOT) + timedelta(days=1)).isoformat()
@@ -108,7 +108,7 @@ def observations(tables):
             rate = (late_counts[supplier] + 10 * prior) / (n + 10)
             age = (date.fromisoformat(as_of) - date.fromisoformat(placed)).days
             features = [fraction, rate, len(missing) / len(lines[oid]), age]
-            # 所有候选单的剩余期限固定为一天。供应商历史、欠交比例和在途等待天数用于比较。
+            # Every candidate has one day left. Compare supplier history, unfilled fraction and time in transit.
             rule_score = 0.5 * rate + 0.4 * fraction + 0.1 * min(age / 14, 1)
             candidates.append(dict(order=oid, supplier=supplier, warehouse=order['ShipTo'], lines=missing,
                                    supplierHistory={'due': n, 'late': late_counts[supplier]},
@@ -122,12 +122,12 @@ def observations(tables):
 
 
 def sigmoid(x):
-    """约束指数区间，避免极大分值产生浮点溢出。"""
+    """Clamp the exponent to avoid floating-point overflow."""
     return 1 / (1 + math.exp(-max(-40, min(40, x))))
 
 
 def fit(rows, trained_through):
-    """对已成熟标签做标准化后拟合带 L2 正则的逻辑回归，迭代顺序与版本固定。"""
+    """Standardize features using matured labels and fit L2 logistic regression in deterministic iteration order."""
     n = len(rows)
     labels = [int(r['late']) for r in rows]
     if n < 30 or len(set(labels)) < 2:
@@ -150,7 +150,7 @@ def fit(rows, trained_through):
 
 
 def score_day(rows, model):
-    """保存模型分数和各特征相对训练均值的 log-odds 贡献，用于只读证据解释。"""
+    """Save scores and feature contributions to log odds relative to the training means."""
     for row in rows:
         row['modelScore'] = None
         row['modelFactors'] = []
@@ -164,7 +164,7 @@ def score_day(rows, model):
 
 
 def backtest(days):
-    """在同日同人力预算上对照两种排序，汇总漏报、Brier 与分箱实际发生率。"""
+    """Compare rankings under the same daily staffing budget, including misses, Brier score and observed calibration."""
     metrics = []
     pooled = []
     for day in days:
@@ -197,13 +197,13 @@ def backtest(days):
 
 
 def release_checks(report):
-    """预先固定样本量、每日预算收益及校准门槛；仅对留出期之后的预测启用候选模型。"""
+    """Set sample, daily-yield and calibration thresholds before applying the candidate beyond the holdout."""
     daily = report['daily']
     half = len(daily)//2
     available = report['modelHits'] is not None
     large_bins = [b for b in report['calibration'] if b['n'] >= 10]
     def gain(part):
-        # 只有每日均具备候选模型结果且前后段都存在时，才比较稳定性。
+        # Compare stability only when both halves exist and every day has model predictions.
         return sum(d['model']['hits'] - d['baseline']['hits'] for d in part)
     return {
         'sample': report['orders'] >= 80 and min(report['late'], report['orders']-report['late']) >= 20,
@@ -214,7 +214,7 @@ def release_checks(report):
 
 
 def build(tables):
-    """训练窗口逐日前推；留出周固定训练版本，结束后才应用模型发布门槛。"""
+    """Advance the training window daily and freeze the coefficients through the holdout week."""
     grouped = observations(tables)
     train, days = [], []
     frozen = None
@@ -244,12 +244,12 @@ def build(tables):
 
 
 def encoded(report):
-    """以稳定键顺序和小数精度写入包内快照，支持源码与 IPM 字节级对照。"""
+    """Use stable keys and numeric precision so source and IPM output can be compared byte for byte."""
     return (json.dumps(report, ensure_ascii=False, separators=(',', ':'), allow_nan=False) + '\n').encode()
 
 
 def main():
-    """本地重建或检查发布快照。运行时不需要联网或训练模型。"""
+    """Rebuild or verify the snapshot locally. Serving forecasts requires no retraining or network access."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--check', action='store_true', help='Verify packaged bytes without writing')
     args = parser.parse_args()

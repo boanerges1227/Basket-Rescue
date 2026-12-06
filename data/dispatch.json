@@ -3,6 +3,9 @@
   "webConfirmationMinute": 10,
   "webDispatchMinute": 105,
   "orderRoutes": {
+    "BR14-A": {"impactEvent":"BR14-ETA","fromWarehouse":"BR14-DONOR","toWarehouse":"BR14-HUB","inventory":"BR14-DONOR-STOCK","component":"BR14-PART","clock":"2026-12-18 14:00 Asia/Shanghai","carrierCutoffMinutes":75,"deliveryDueMinutes":95,"lastMileMinutes":20,"assemblyMinutes":15,"supplierQuantity":10,"supplierArrivalMinutes":180,"transferFeeCNY":0,"webDispatchMinute":60,"scenarios":[{"id":"on-time","onHand":10,"reserved":0,"transitMinutes":20}]},
+    "BR14-B": {"impactEvent":"BR14-ETA","fromWarehouse":"BR14-DONOR","toWarehouse":"BR14-HUB","inventory":"BR14-DONOR-STOCK","component":"BR14-PART","clock":"2026-12-18 14:00 Asia/Shanghai","carrierCutoffMinutes":90,"deliveryDueMinutes":110,"lastMileMinutes":20,"assemblyMinutes":15,"supplierQuantity":5,"supplierArrivalMinutes":180,"transferFeeCNY":0,"webDispatchMinute":60,"scenarios":[{"id":"on-time","onHand":10,"reserved":0,"transitMinutes":20}]},
+    "BR14-C": {"impactEvent":"BR14-ETA","fromWarehouse":"BR14-DONOR","toWarehouse":"BR14-HUB","inventory":"BR14-DONOR-STOCK","component":"BR14-PART","clock":"2026-12-18 14:00 Asia/Shanghai","carrierCutoffMinutes":105,"deliveryDueMinutes":125,"lastMileMinutes":20,"assemblyMinutes":15,"supplierQuantity":5,"supplierArrivalMinutes":180,"transferFeeCNY":0,"webDispatchMinute":60,"scenarios":[{"id":"on-time","onHand":10,"reserved":0,"transitMinutes":20}]},
     "BR-WEB-001": {"fromWarehouse":"BR-WH-B-TEST","inventory":"BR-WH-B-TEST-CHOCOLATE"},
     "BR-LOT-001": {
       "fromWarehouse":"BR-LOT-WH-B","toWarehouse":"BR-LOT-WH-A","inventory":"BR-LOT-B-PART004",

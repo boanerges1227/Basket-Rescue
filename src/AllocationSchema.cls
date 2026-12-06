@@ -3,11 +3,13 @@ Class BasketRescue.AllocationSchema Extends %RegisteredObject
 {
 
 /// Enforce the closed schema before comparing stock, persisting an event, or looking up a receipt.
-/// 在试算和保存前核对场景结构、订单与配方引用、调拨库存和延迟时间，拒绝不一致的输入。
-ClassMethod Validate(spec As %DynamicObject)
+ClassMethod Validate(spec As %DynamicObject, planner As %Boolean = 0)
 {
     set fields="scenarioId,version,destination,source,event,route,stock,recipes,orders"
     if $isobject(spec) && spec.%IsDefined("network") { set fields=fields_",network" }
+    if planner {
+        for name="reservations","reservationMinutes","inboundAllocations" { if spec.%IsDefined(name) { set fields=fields_","_name } }
+    }
     do ..Fields(spec,fields)
     for name="scenarioId","source","destination" { do ..Identifier(spec,name) }
     do ..Number(spec,"version",1)
@@ -23,10 +25,10 @@ ClassMethod Validate(spec As %DynamicObject)
     }
     set event=spec.event
     do ..Fields(event,"eventId,type,sku,quantity,expectedMinute,revisedMinute")
-    do ..Identifier(event,"eventId"),..Identifier(event,"sku"),..Number(event,"quantity",1)
+    do ..Identifier(event,"eventId"),..Identifier(event,"sku"),..Number(event,"quantity",'planner)
     if event.type'="supplier-delay" { do ..Fail("Expected supplier-delay event") }
     do ..Number(event,"expectedMinute"),..Number(event,"revisedMinute")
-    if event.revisedMinute<=event.expectedMinute { do ..Fail("Revised ETA must be later than expected ETA") }
+    if ('planner)&&(event.revisedMinute<=event.expectedMinute) { do ..Fail("Revised ETA must be later than expected ETA") }
     set route=spec.route
     do ..Fields(route,"sku,onHand,reserved,departureMinute,transitMinutes,fixedFreightCNY,unitFreightCNY")
     do ..Identifier(route,"sku")
@@ -36,20 +38,52 @@ ClassMethod Validate(spec As %DynamicObject)
     if spec.%IsDefined("network") { do ..Network(spec) }
     set orders=spec.orders
     if '$isobject(orders) || ('orders.%IsA("%Library.DynamicArray")) { do ..Fail("Expected order array") }
-    if (orders.%Size()<1)!(orders.%Size()>64) { do ..Fail("Expected 1 to 64 orders") }
+    if (orders.%Size()>64)||(('planner)&&(orders.%Size()=0)) { do ..Fail("Invalid number of orders") }
     set itr=orders.%GetIterator()
     while itr.%GetNext(.index,.order) {
         do ..Fields(order,"orderId,basketType,baskets,priority,carrierCutoffMinute,promisedMinute,assemblyMinutes,deliveryMinutes")
         do ..Identifier(order,"orderId"),..Identifier(order,"basketType")
         if $data(seen(order.orderId)) { do ..Fail("Duplicate order ID") }
-        set seen(order.orderId)=1
+        set seen(order.orderId)=order.basketType
         if 'spec.recipes.%IsDefined(order.basketType) { do ..Fail("Unknown basket recipe") }
         do ..Number(order,"baskets",1)
         for name="priority","carrierCutoffMinute","promisedMinute","assemblyMinutes","deliveryMinutes" { do ..Number(order,name) }
     }
+    if planner { do ..Assignments(spec,.seen) }
 }
 
-/// 验证每个供货仓独立的可调库存和各条线路。多条线路引用同一仓时共用该仓余额。
+/// Validate order-owned stock, arrival times and PO allocations against this batch's orders, recipes and remaining inbound units.
+ClassMethod Assignments(spec As %DynamicObject, ByRef orders) [ Private ]
+{
+    for name="reservations","reservationMinutes","inboundAllocations" {
+        if 'spec.%IsDefined(name) { continue }
+        set values=spec.%Get(name),total=0
+        if '$isobject(values) || ('values.%IsA("%Library.DynamicObject")) { do ..Fail("Expected assignments by order") }
+        set iter=values.%GetIterator()
+        while iter.%GetNext(.id,.value) {
+            if '$data(orders(id)) { do ..Fail("Assignment to unknown order") }
+            set recipe=spec.recipes.%Get(orders(id))
+            if name="inboundAllocations" {
+                do ..Number(values,id)
+                if value&&('recipe.%IsDefined(spec.event.sku)) { do ..Fail("Inbound assignment outside recipe") }
+                set total=total+value
+            } else {
+                if '$isobject(value) || ('value.%IsA("%Library.DynamicObject")) { do ..Fail("Expected assignments by SKU") }
+                set parts=value.%GetIterator()
+                while parts.%GetNext(.sku,.qty) {
+                    if 'recipe.%IsDefined(sku) { do ..Fail("Reservation outside recipe") }
+                    do ..Number(value,sku)
+                    if name="reservationMinutes" {
+                        if 'spec.%IsDefined("reservations") || ('spec.reservations.%IsDefined(id)) || ('spec.reservations.%Get(id).%IsDefined(sku)) { do ..Fail("Arrival without reservation") }
+                    }
+                }
+            }
+        }
+        if total>spec.event.quantity { do ..Fail("Inbound assignments exceed remaining supply") }
+    }
+}
+
+/// Validate donor balances and lane definitions. All routes from a donor share its stock.
 ClassMethod Network(spec As %DynamicObject) [ Private ]
 {
     set network=spec.network
@@ -79,7 +113,6 @@ ClassMethod Network(spec As %DynamicObject) [ Private ]
 }
 
 /// Require each specified property exactly once and reject unknown input fields.
-/// 核对 JSON 对象包含所有必填字段，并拒绝预期字段集合以外的属性。
 ClassMethod Fields(obj As %DynamicObject, names As %String) [ Private ]
 {
     if '$isobject(obj) || ('obj.%IsA("%Library.DynamicObject")) { do ..Fail("Expected object with "_names) }
@@ -91,7 +124,6 @@ ClassMethod Fields(obj As %DynamicObject, names As %String) [ Private ]
 }
 
 /// Validate numeric JSON values before coercion can turn nulls, strings, or booleans into quantities.
-/// 先检查 JSON 类型，再验证字段是指定范围内的整数，避免把字符串、布尔值或空值当作数量。
 ClassMethod Number(obj As %DynamicObject, name As %String, minimum As %Integer = 0) [ Private ]
 {
     if obj.%GetTypeOf(name)'="number" { do ..Fail("Expected integer for "_name) }
@@ -100,7 +132,6 @@ ClassMethod Number(obj As %DynamicObject, name As %String, minimum As %Integer =
 }
 
 /// Verify ID types as well as their bounded ASCII representation.
-/// 要求标识符为字符串，并复用索引键检查来验证长度和字符。
 ClassMethod Identifier(obj As %DynamicObject, name As %String) [ Private ]
 {
     if obj.%GetTypeOf(name)'="string" { do ..Fail("Expected string for "_name) }
@@ -108,14 +139,12 @@ ClassMethod Identifier(obj As %DynamicObject, name As %String) [ Private ]
 }
 
 /// Restrict IDs to unambiguous nonnumeric keys for index sorting and JSON canonicalization.
-/// 要求键以英文字母开头、最长 64 个字符，确保索引排序与重放比较稳定。
 ClassMethod Key(id As %String) [ Private ]
 {
     if '$match(id,"^[A-Za-z][A-Za-z0-9_-]{0,63}$") { do ..Fail("Invalid identifier") }
 }
 
 /// Check stock and recipe maps and bound the maximum size of any single replay.
-/// 检查库存或配方中的每个组件编号及数量，并将单次输入限制为 1 至 32 个组件。
 ClassMethod Map(map As %DynamicObject, minimum As %Integer) [ Private ]
 {
     if '$isobject(map) || ('map.%IsA("%Library.DynamicObject")) { do ..Fail("Expected component map") }
@@ -125,7 +154,6 @@ ClassMethod Map(map As %DynamicObject, minimum As %Integer) [ Private ]
 }
 
 /// Return a canonical JSON string after validation; numeric quantities have a single representation.
-/// 递归按键排序并统一数值表示，使字段顺序不同但内容相同的输入能匹配同一回执。
 ClassMethod Canonical(obj As %DynamicAbstractObject) As %String
 {
     set array=obj.%IsA("%Library.DynamicArray"),out=$select(array:"[",1:"{"),delimiter=""
@@ -145,7 +173,6 @@ ClassMethod Canonical(obj As %DynamicAbstractObject) As %String
 }
 
 /// Signal a malformed scenario before any persistent state changes.
-/// 抛出场景验证异常，阻止无效输入写入事件记录。
 ClassMethod Fail(message As %String)
 {
     throw ##class(%Exception.General).%New(message)

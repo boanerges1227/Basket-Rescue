@@ -5,7 +5,7 @@ Class BasketRescue.Smoke Extends %RegisteredObject
 ClassMethod Run()
 {
     try {
-        set sample = ##class(%DynamicObject).%FromJSONFile("/basket/data/order.json")
+        set sample = ##class(%DynamicObject).%FromJSONFile(##class(BasketRescue.Assets).DataFile("order.json"))
         set sc = ##class(BasketRescue.Import).Load(sample)
         $$$ThrowOnError(sc)
         set sc = ##class(BasketRescue.Import).Load(sample)

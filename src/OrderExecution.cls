@@ -33,7 +33,6 @@ ClassMethod Assemble(r As BasketRescue.Reservation, plan As BasketRescue.Transfe
         if (rows.Warehouse'=wh)!(needed<1) { set error.error="Recipe does not match this warehouse." quit }
         if plan.PackingDate'="" {
             // Eligible lots share one all-or-nothing transaction with the component journal.
-            // 所有合格批次与组件耗用记录使用同一个整单事务。
             set failure=##class(BasketRescue.ShelfOrder).Consume(r,needed,.remaining)
             if failure'="" { set error.error=failure quit }
         } else {

@@ -1,4 +1,4 @@
-/* 指挥台专用的队列、调度图与凭据布局，共享色板定义在 styles.css。 */
+/* Command-center queue, dispatch chart and evidence layout. Shared colors are defined in styles.css. */
 .rc-console {
   color: var(--rc-main);
   font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
@@ -190,7 +190,7 @@
 .rc-recorded-route.rc-flash span::after { content:""; position:absolute; height:6px; width:6px; top:-2px; border-radius:50%; background:white; box-shadow:0 0 9px 3px #65e4d1; animation:rc-shipment 920ms ease-out 1 both; }
 @keyframes rc-shipment { from {left:0; opacity:1} 80% {opacity:1} to {left:100%; opacity:0} }
 
-/* 认领、交接、签收面板沿用同一套高对比度调色和键盘焦点。 */
+/* Use the same high-contrast controls and keyboard focus for assignment, handoff and receipt panels. */
 .rc-lifecycle .panel { color:var(--rc-main); border-color:var(--rc-line); background:var(--rc-paper); }
 .rc-lifecycle .pad > h2 { margin-bottom:12px; }
 .rc-lifecycle :is(.item, .panelhead) { border-color:var(--rc-line); }
@@ -210,3 +210,40 @@
 .rc-console button.rc-go { background:var(--rc-cyan); border-color:var(--rc-cyan); color:#112c2b; }
 .rc-console button.rc-go:hover { background:#acfff0; color:#112c2b; }
 .rc-lifecycle { scroll-margin-top:10px; }
+
+/* Use equal columns for strategies, stacking them on narrow screens while retaining source and order IDs. */
+.res-screen { max-width:1250px; margin:auto; }
+.res-screen :is(h2,p) { margin:0 0 10px; }
+.res-screen .res-panel { min-width:0; padding:16px 20px; margin:12px 0; background:var(--rc-paper); border:1px solid var(--rc-line); border-radius:11px; }
+.res-screen .res-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; }
+.res-grid .res-panel { margin:0; }
+.res-controls,.res-operator,.res-flags,.res-chips { display:flex; flex-wrap:wrap; gap:8px 15px; align-items:center; }
+.res-screen label { display:grid; gap:4px; color:var(--rc-muted); font-size:13px; }
+.res-screen :is(select,input) { color:var(--rc-main); background:#172536; border:1px solid #496076; border-radius:6px; padding:8px 10px; min-width:0; }
+.res-controls input { width:10em; }
+.res-screen .res-status:not(:empty) { margin:12px 0; }
+.res-screen .res-status:empty { display:none; }
+.res-screen .res-facts { display:grid; grid-template-columns: minmax(7em,auto) minmax(0,1fr); align-items:baseline; gap:3px 16px; margin:8px 0 12px; font-size:13px; }
+.res-facts dt,.res-panel small { color:var(--rc-muted); }
+.res-facts dd { margin:0; overflow-wrap:anywhere; }
+.res-detail { margin:7px 0; padding:7px 10px; border:1px solid var(--rc-hair); border-radius:6px; }
+.res-detail summary { cursor:pointer; overflow-wrap:anywhere; }
+.res-detail summary span { margin-left:10px; font-size:13px; }
+.res-detail[open] summary { margin-bottom:8px; }
+.res-detail.res-match { background:#153639; border-color:var(--rc-cyan); }
+.res-screen .res-chips button[aria-pressed=true] { background:var(--rc-cyan); color:#102f30; }
+.res-screen output { display:block; margin:8px 0; overflow-wrap:anywhere; }
+.res-screen .res-flags strong { font-size:12px; padding:2px 7px; border:1px solid var(--rc-line); border-radius:4px; }
+.res-screen .res-part { padding:8px 0; border-top:1px solid var(--rc-line); }
+.res-screen .res-part ul { padding-inline-start:20px; margin:4px 0; font-size:13px; }
+.res-screen .res-operator { margin-top:14px; }
+.res-screen code,.res-screen bdi { overflow-wrap:anywhere; }
+.rc-tools { flex-wrap:wrap; }
+@media (max-width:680px) {
+  .res-screen .res-grid { grid-template-columns:minmax(0,1fr); }
+  .res-screen .res-panel { padding:12px; }
+  .res-screen .res-facts { gap:4px 8px; }
+}
+@media(min-width:900px) {
+  .res-screen .res-panel:first-child > .res-facts { grid-template-columns:max-content minmax(0,1fr) max-content minmax(0,1fr); }
+}

@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
-"""Check the packaged demo at its public gateway. 验证全新 IPM 安装后的只读网关与样例。"""
+"""Check the packaged sample through its read-only gateway."""
 
+import argparse
 import json
 import os
 from pathlib import Path
@@ -8,15 +9,15 @@ from urllib.request import urlopen
 
 
 def main():
-    """Compare served assets and initial SCO projections to the release fixtures.
-
-    逐字节比较已安装的网页资源和预测快照，并核实两张告警、货架期库存和共享库存试算。
-    """
+    """Compare served assets and initial SCO projections to the release fixtures."""
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--prior-shipment", type=Path, help="Gateway receipt projection saved before a v1.3 upgrade")
+    args = parser.parse_args()
     root = Path(__file__).resolve().parents[1]
     port = os.environ.get('BASKET_RESCUE_WEB_PORT', '52903')
     base = f'http://127.0.0.1:{port}/basket-rescue/'
     assets = ('index.html', 'app.js', 'suppliers.js', 'styles.css', 'command.js', 'command.css',
-              'lifecycle.js', 'forecast.js', 'i18n.js', 'i18n-command.js', 'i18n-purchase.js', 'i18n-warehouse.js')
+              'lifecycle.js', 'forecast.js', 'rescue.js', 'i18n.js', 'i18n-command.js', 'i18n-purchase.js', 'i18n-warehouse.js')
     for name in assets:
         route = '' if name == 'index.html' else name
         with urlopen(base + route, timeout=15) as response:
@@ -25,8 +26,17 @@ def main():
         assert response.read() == (root / 'data' / 'forecast-replay.json').read_bytes(), 'forecast-replay.json'
     with urlopen(base + 'data', timeout=15) as response:
         snapshot = json.load(response)
-    assert {risk['orderId'] for risk in snapshot['risks']} == {'BR-DEMO-001', 'BR-LOT-001'}, snapshot['risks']
-    assert snapshot['receipts'] == [], snapshot['receipts']
+    expected_risks = {'BR-LOT-001', 'BR14-A', 'BR14-B', 'BR14-C', 'BR14-UNLINKED'}
+    if args.prior_shipment:
+        previous = json.loads(args.prior_shipment.read_text())['receipts']
+        assert len(previous) == 1 and previous[0]['orderId'] == 'BR-DEMO-001'
+        with urlopen(base + 'data?view=receipt&key=' + str(previous[0]['reservationId']), timeout=15) as response:
+            assert json.load(response)['receipts'] == previous
+        print(f"PASS: {len(previous[0])} original receipt fields preserved for {previous[0]['shipmentId']}")
+    else:
+        expected_risks.add('BR-DEMO-001')
+        assert snapshot['receipts'] == [], snapshot['receipts']
+    assert {risk['orderId'] for risk in snapshot['risks']} == expected_risks, snapshot['risks']
     shelf = snapshot['shelfOrder']
     expected = dict(orderId='BR-LOT-001', onHand=713, eligible=233, excluded=480, required=273, shortfall=40)
     for key, value in expected.items():
@@ -35,7 +45,7 @@ def main():
         allocation = json.load(response)
     assert allocation['recorded'] and allocation['recommendation'] == 'transfer', allocation
     assert (allocation['wait']['wholeOrders'], allocation['transfer']['wholeOrders']) == (1, 2), allocation
-    # 从安装后的网关读取原生数据投影，核对三项业务共享的仓库入口。
+    # Check the warehouse projections exposed by the installed gateway.
     with urlopen(base + 'data?view=warehouse', timeout=15) as response:
         warehouse = json.load(response)
     assert int(warehouse['shortLife']) == 54
@@ -44,7 +54,7 @@ def main():
         suppliers = json.load(response)
     assert suppliers['totals']['due'] == 1267 and suppliers['totals']['onTime'] == 1006
     print('PASS: warehouse overview, active humidity issue and supplier performance')
-    print('PASS: installed web assets, two native shortage alerts, shelf-life balances and allocation replay')
+    print('PASS: installed web assets, native shortage alerts, shelf-life balances and allocation replay')
 
 
 if __name__ == '__main__':

@@ -17,9 +17,11 @@ Property DestinationStamp As %String;
 Property PackingDate As %String;
 Property SourceLot As %String(MAXLEN=120);
 Property SourceExpiry As %String;
+/// Snapshot fingerprint for linked quotes. Historical storage slots stay stable.
+Property RescueVersion As %String(MAXLEN=64);
+Property RescueDecisionKey As %String(MAXLEN=64);
 
 /// Keep the published v1 list slots stable across upgrades. Append new values at the end.
-/// 固定已发布 1.0.0 的存储槽位，新增字段只追加在尾部。
 Storage Default
 {
 <Data name="TransferPlanDefaultData">
@@ -40,6 +42,8 @@ Storage Default
 <Value name="15"><Value>PackingDate</Value></Value>
 <Value name="16"><Value>SourceLot</Value></Value>
 <Value name="17"><Value>SourceExpiry</Value></Value>
+<Value name="18"><Value>RescueVersion</Value></Value>
+<Value name="19"><Value>RescueDecisionKey</Value></Value>
 </Data>
 <DataLocation>^BasketRescue.TransferPlanD</DataLocation>
 <DefaultData>TransferPlanDefaultData</DefaultData>

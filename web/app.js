@@ -6,12 +6,12 @@
   let selectedScenario = 'on-time';
   const escape = value => String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
   const key = encodeURIComponent;
-  // 内置演示物料显示简名，其余货号原样呈现，切换语言后仍能核对原始编号。
+  // Use short labels for built-in components and retain the original SKU for other items.
   const literal = value => `<span translate="no">${escape(value)}</span>`;
   const skuNames = new Map([['BR-CHOCOLATE','chocolate'],['BR-TEA','tea'],['BR-RIBBON','ribbon'],['BR-LOT-PART004','lot part004']]);
   const skuLabel = id => skuNames.has(id) ? `<span>${skuNames.get(id)}</span>` : literal(id);
   const metrics = pairs => `<div class="stats">${pairs.map(([k,v])=>`<div class="metric"><span>${escape(k)}</span><strong>${escape(v)}</strong></div>`).join('')}</div>`;
-  // 原生编号及人工录入的数据按原文展示，字段名称和业务状态仍随界面语言切换。
+  // Keep native identifiers and operator input unchanged while translating field and status labels.
   const facts = pairs => `<dl class="kv">${pairs.map(([k,v,verbatim])=>`<dt>${escape(k)}</dt><dd${verbatim ? ' translate="no"' : ''}>${escape(v)}</dd>`).join('')}</dl>`;
   const panel = (title, body) => `<section class="panel"><div class="panelhead"><h2>${escape(title)}</h2></div><div class="pad">${body}</div></section>`;
   const receiptLink = r => `<a class="btn primary" href="#/records/${key(r.reservationId)}">View receipt #${escape(r.reservationId)} →</a>`;
@@ -31,7 +31,7 @@
   }
 
   // Navigate between the operational queue, the shared-stock exercise and the contest inventory.
-  // 在同一导航中切换缺料订单、共享库存和官方批次查询。
+  // Share navigation between shortages, stock allocation and official lots.
   function riskNavigation(active) {
     const sections = [['risks','Shortage alerts'],['risks/allocation','Shared-stock replay']];
     return `<nav class="subnav" aria-label="Warehouse tools">${sections.map(([route,label]) =>
@@ -51,7 +51,7 @@
   }
 
   // Render server-side strategy results, retaining the exact order and component allocations.
-  // 按服务端分配顺序展示各订单的整单结果及组件来源。
+  // Render orders in allocation order with whole-order outcomes and component sources.
   function allocationResults(replay, original) {
     const result = original ? replay.before : replay;
     const winner = result.recommendation === 'transfer' ? 'Transfer' : 'Wait';
@@ -76,7 +76,7 @@
   }
 
   // Update only the active view when a request finishes after a navigation or refresh.
-  // 只更新发起请求的页面节点，避免旧响应覆盖当前视图。
+  // Update only the requesting DOM node so a stale response cannot replace a newer view.
   async function loadAllocation(target) {
     try {
       const response = await fetch('./allocation',{cache:'no-store'});
@@ -102,7 +102,7 @@
   };
 
   // Show the selection and exclusions from the same dated query. Keep lot identifiers traceable.
-  // 同一查询同时展示入选批次和跳过原因，保留原批次编号。
+  // Show eligible lots and exclusions together with their original identifiers.
   function lotDecision(result) {
     const lot = result.lot;
     const pick = lot ? panel('Next eligible lot',
@@ -118,7 +118,7 @@
   }
 
   // Keep lookup choices across navigation; stale requests may only update their original form.
-  // 按货品名或自定义编号查询，避免较早的响应覆盖用户新选择。
+  // Resolve a catalog item or custom SKU while discarding superseded search results.
   let catalog = [];
   let lotSelection = {item:'PART004',asOf:'2026-12-11',custom:false};
   function productOptions() {
@@ -128,7 +128,7 @@
   }
 
   // Show the latest isolated warehouse balances against the fixed packing date.
-  // 固定装配日，展示独立仓的最新可发库存和订单尚缺的数量。
+  // Use the packing date to compare the warehouse's eligible balance with the outstanding order quantity.
   function shelfOrderCard(order, link) {
     if (!order) return '';
     const receipt = model.receipts.find(r=>r.orderId===order.orderId);
@@ -139,7 +139,7 @@
   }
 
   // Populate the official product selector from the response to the first lookup.
-  // 从服务端商品目录生成下拉选项，兼容直接输入其他货号。
+  // Build the picker from the server catalog and accept manually entered item IDs.
   async function findLot(form) {
     const select = form.elements.product;
     const item = select.value || form.elements.namedItem('item').value.trim();
@@ -165,7 +165,7 @@
   }
 
   // Open on the warehouse pick decision with navigation to the linked order and receipt.
-  // 首页直接展示拣货决定，并提供进入关联订单或凭据的入口。
+  // Show the picking decision and links to the underlying order or receipt.
   function lotView() {
     return heading('CrunchCo lot finder','Choose a product to find the earliest stocked lot with more than 21 days of shelf life.') +
       `<section class="panel"><div class="pad"><form id="lot-search" class="lookup">
@@ -176,13 +176,13 @@
   }
 
   // Keep the commercial unit of the original order when displaying warehouse actions.
-  // 官方姜饼使用件数，原合成订单使用盒数。
+  // The official gingerbread item uses individual units and the original synthetic orders use boxes.
   function movementUnit(orderId) {
     return model.shelfOrder?.orderId===orderId ? 'units' : 'boxes';
   }
 
   // Surface the actual FEFO debits saved in the assembly transaction.
-  // 按装配事务保存的拣货明细显示到期顺序和批次余量。
+  // Show expiry sequence and remaining quantities from the picks saved at assembly.
   function batchTrace(receipt) {
     if (!receipt.sourceLotId) return '';
     const source = facts([['Transferred lot',receipt.sourceLotId,true],['Transfer lot expiry',receipt.sourceLotExpiresAt]]);
@@ -197,6 +197,7 @@
     const r = model.risks.find(item=>item.orderId===id);
     const unit = movementUnit(id);
     const receipt = model.receipts.find(item=>item.orderId===id);
+    if (decisionContext() && !/^[a-f0-9]{64}$/.test(decisionContext())) return missing('Invalid link.');
     if (!r && receipt) return back('#/risks','Risk orders') + heading(id,'Transfer execution') +
       (model.shelfOrder?.orderId===id ? shelfOrderCard(model.shelfOrder,false) : '') + panel('Saved transfer',`<p>${escape(receipt.stage)} · ${receipt.assembledUTC ? escape(receipt.basketsAssembled)+' baskets' : escape(receipt.quantity)+' transfer units'}</p>${receiptLink(receipt)}`);
     if (!r) return missing('Open risk order not found.');
@@ -223,11 +224,22 @@
     ${panel('Dispatch window',facts([['Latest assembly start',timeAt(clock,s.latestAssemblyMinutes)],['Carrier cutoff',timeAt(clock,model.cutoff)],['Scenario clock',clock]]))}</div><div>${shelf}${alert}${record}</div></div>`;
   }
 
+  // Tie quote and confirmation to the selected snapshot so a different decision gets a fresh quote.
+  function decisionContext() {
+    return location.hash.startsWith('#/orders/') ? new URLSearchParams(location.hash.split('?')[1] || '').get('decision') || '' : '';
+  }
+
+  // Cache independent quotes separately from batch decisions and read posted receipts from SCO.
+  function executionKey(order) {
+    const decision = decisionContext();
+    return decision ? order + '/' + decision : order;
+  }
+
   // Keep historical scenarios separate from the live quote that can reserve stock.
   function executionPanel(order, scenario, storedReceipt) {
     const unit = movementUnit(order.orderId);
     const clock = order.clock || model.clock;
-    const state = execution.get(order.orderId) || {};
+    const state = execution.get(executionKey(order.orderId)) || {};
     const receipt = storedReceipt || state.receipt;
     let body;
     if (receipt) {
@@ -235,7 +247,7 @@
     } else if (!scenario || scenario.scenario !== 'on-time') {
       body = empty('Select the timely transfer scenario to request a live quote.');
     } else if (model.operatorOrder !== order.orderId) {
-      body = `<p>Start a local operator session for this order and open its printed link.</p><code>./dispatch-session.py ${escape(order.orderId)}</code>`;
+      body = `<p>Start a local operator session for this order and open its printed link.</p><code>./dispatch-session.py ${escape(order.orderId)}${decisionContext() ? ' --decision ' + escape(decisionContext()) : ''}</code>`;
     } else {
       const q = state.quote;
       const quoted = q?.status === 'quoted';
@@ -244,6 +256,8 @@
       body = `<p>${escape(order.source)} · Confirmation at ${escape(timeAt(clock,order.confirmMinute))} on the scenario clock.</p>`;
       if (quoted) {
         body += facts([['Plan',q.planId],['Available now at quote',q.available],['Quantity to reserve',q.quantity],['Freight',`CNY ${q.freightCNY}`],['Latest departure',timeAt(clock,q.latestDepartureMinute)]]);
+      } else if (q?.status === 'requote' && q.reason === 'decision-changed') {
+        return panel('Transfer execution','<p role="status">The saved rescue inputs changed.</p><a class="btn" href="#/rescue">Recalculate plans</a>');
       } else if (q?.status === 'requote') {
         const why = {'stock-changed':'The inventory used for this quote has changed.', 'cutoff-missed':'The departure deadline passed.', 'plan-changed':'The transfer plan changed.', 'route-changed':'The route changed.'};
         body += `<p role="status">${escape(why[q.reason] || 'The quote expired.')} ${q.available != null ? escape(q.available)+' '+unit+' available. ' : ''}Recalculate before confirming.</p>`;
@@ -258,22 +272,25 @@
 
   // Retain the plan on transport errors so retries use the same idempotent confirmation.
   async function submitAction(order, action, receiptId) {
-    const state = execution.get(order) || {};
+    const state = execution.get(executionKey(order)) || {};
     if (state.busy || model.operatorOrder !== order) return;
     const plan = state.quote?.planId;
     const id = ['ship','receive','assemble','dispatch'].includes(action) ? receiptId : plan;
     if (action !== 'quote' && !id) return;
-    execution.set(order,state);
+    execution.set(executionKey(order),state);
     state.action = action;
     state.busy = true;
     state.error = '';
     render();
     try {
       const path = `./actions/${key(order)}/${action}` + (action !== 'quote' ? '/' + key(id) : '');
-      const response = await fetch(path,{method:'POST',headers:{'X-Basket-Rescue':'dispatch'}});
+      const headers = {'X-Basket-Rescue':'dispatch'};
+      if ((action==='quote' || action==='confirm') && decisionContext()) headers['X-Basket-Decision'] = decisionContext();
+      const response = await fetch(path,{method:'POST',headers});
       const result = await response.json();
       if (!response.ok) {
-        state.error = result.error || 'SCO could not complete this action.';
+        if (result.status === 'requote') state.quote = result;
+        else state.error = result.error || 'SCO could not complete this action.';
         return;
       }
       if (result.reservationId) {
@@ -294,7 +311,7 @@
 
   // Show inventory evidence and allow only the next transition on the authorized receipt.
   function movementPanel(r, risk) {
-    const state = execution.get(r.orderId) || {};
+    const state = execution.get(executionKey(r.orderId)) || {};
     const rows = [];
     if (r.shippedUTC) {
       rows.push(['Shipped (UTC)',r.shippedUTC],['Source on hand',`${r.sourceAfter+r.quantity} → ${r.sourceAfter}`],
@@ -322,7 +339,7 @@
   // Show the order-level quantities and carrier handoff separately from the incoming transfer.
   function orderShippingPanel(r) {
     if (!r.receivedUTC) return '';
-    const state = execution.get(r.orderId) || {};
+    const state = execution.get(executionKey(r.orderId)) || {};
     const rows = [['Order quantity',`${r.basketsOrdered} baskets`]];
     if (r.assembledUTC) {
       rows.push(['Assembled',`${r.basketsAssembled} baskets`],['Assembly complete',timeAt(r.clock,r.assemblyEndMinute)]);
@@ -359,11 +376,11 @@
   // Keep missing and closed records recoverable through ordinary browser navigation.
   function missing(message) { return back('#/risks','Risk orders')+panel('Record unavailable',escape(message)); }
 
-  // 把值班记录限定在所选实况或回放数据流内，缺少人工复核时保留空分母。
+  // Scope shift records to the selected live or replay stream. Leave the review denominator empty until reviewed.
   function humidityHistory(weather) {
     const metrics = weather.metrics || {};
     const events = (weather.history || []).map(episode => {
-      // 系统恢复说明可翻译，交接人员、接手人和人工填写的备注均保留原文。
+      // Translate system recovery messages while retaining operator names, assignees and notes.
       const log = (episode.events || []).map(event => {
         const note = event.actor === 'SCO' && event.action === 'recovered'
           ? `<span>${escape(event.note)}</span>` : literal(event.note);
@@ -393,19 +410,20 @@
     try { orderKey=decodeURIComponent(id||''); } catch { main.innerHTML=missing('Invalid link.'); return; }
     document.querySelectorAll('nav a').forEach(a=>a.removeAttribute('aria-current'));
     const showLots = section==='lots' || (section==='risks' && orderKey==='lots');
-    const currentTab = document.querySelector(section==='command'?'#command-nav':section==='forecast'?'#forecast-nav':showLots?'#lot-nav':['warehouse','suppliers'].includes(section)?'#warehouse-nav':section==='records'?'#record-nav':'#risk-nav');
+    const currentTab = document.querySelector(['command','rescue'].includes(section)?'#command-nav':section==='forecast'?'#forecast-nav':showLots?'#lot-nav':['warehouse','suppliers'].includes(section)?'#warehouse-nav':section==='records'?'#record-nav':'#risk-nav');
     currentTab.setAttribute('aria-current','page');
-    // 窄屏直接打开订单或凭据时，只移动导航栏，让当前页签进入视野。
+    // On narrow screens scroll only the navigation strip to reveal the active tab.
     const nav = currentTab.parentElement;
     const bounds = nav.getBoundingClientRect();
     const active = currentTab.getBoundingClientRect();
     if (active.left < bounds.left) nav.scrollLeft += active.left - bounds.left;
     else if (active.right > bounds.right) nav.scrollLeft += active.right - bounds.right;
     document.body.classList.toggle('command-view',section==='command');
-    if (section==='command' || section==='forecast') {
+    if (['command','forecast','rescue'].includes(section)) {
       const container=document.createElement('section');
       main.replaceChildren(container);
       if (section==='command') window.renderCommand(container,model,orderKey);
+      else if (section==='rescue') window.renderRescue(container,model,orderKey,new URLSearchParams(location.hash.split('?')[1] || ''));
       else window.renderForecast(container,new URLSearchParams(location.hash.split('?')[1] || ''));
     } else if (section==='warehouse') {
       const w=model.weather;
@@ -413,7 +431,7 @@
       const onTime=model.suppliers.reduce((n,r)=>n+r.onTime,0);
       const percent=due ? (100*onTime/due).toFixed(2)+'%' : '—';
       const humidity=w.rh === '' ? 'No observation' : w.rh+'% RH';
-      // 运营指标和订单入口放在同一列，较长的环境证据独立展开，窄屏按文档顺序排列。
+      // Group operational metrics with order actions and keep environmental evidence in a separate panel.
       main.innerHTML=heading('Warehouse overview','CrunchCo Distribution Center · LOC-WARE-001 · Harrisburg, PA')+
         '<div class="warehouse-grid"><div>'+
         panel('CrunchCo snapshot · 11 December 2026',metrics([['Lots expiring in 0–21 days',model.shortLife],['Orders received in full by due date',percent]])+
@@ -451,9 +469,10 @@
     } else {
       main.innerHTML = section==='records'?recordsView(orderKey):section==='orders'?orderView(orderKey):section==='risks'?riskList():missing('Unknown page.');
     }
-    // 在旧凭据和订单详情保留同单的指挥台入口，继续处理客户签收与交接。
+    // Link historical receipts and order details back to the same case for signature or handoff.
     if ((section==='orders' || section==='records') && orderKey) {
       const activeOrder = section==='orders' ? orderKey : model.receipts.find(r=>String(r.reservationId)===orderKey)?.orderId;
+      if (section==='orders' && decisionContext()) main.insertAdjacentHTML('afterbegin',back('#/rescue/'+key(decisionContext()),'Saved rescue decision'));
       if (activeOrder) main.insertAdjacentHTML('afterbegin',back('#/command/'+key(activeOrder),'Order command center'));
     }
     if (model.nextCursor && ['records','risks'].includes(section) && !orderKey) {
@@ -464,7 +483,7 @@
 
   // Read a fresh SCO projection on load and on explicit refresh.
   let refreshSequence = 0;
-  // 依当前页面请求数据，浏览器后退或快速切换时丢弃较早响应。
+  // Discard superseded page projections when the user navigates or goes back.
   async function refresh() {
     const sequence = ++refreshSequence;
     const [route, search] = location.hash.slice(2).split('?');
@@ -501,7 +520,7 @@
       main.querySelector('.tabs [aria-pressed="true"]')?.focus();
     }
   });
-  // 签收或交接后重新请求当前筛选，保持队列及计数与凭据一致。
+  // Refresh the current queue filter after signature or handoff to keep counts aligned with receipts.
   document.addEventListener('basket-lifecycle-updated',refresh);
   window.addEventListener('hashchange',()=>{ selectedScenario='on-time'; refresh(); window.scrollTo(0,0); });
   refresh();

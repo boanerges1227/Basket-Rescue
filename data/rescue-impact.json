@@ -1,0 +1,56 @@
+{
+  "eventId": "BR14-ETA",
+  "purchaseOrderId": "BR14-PO",
+  "purchaseLineId": "BR14-PO-1",
+  "shipmentId": "BR14-SHIP",
+  "shipmentLineId": "BR14-SHIP-1",
+  "sku": "BR14-PART",
+  "unit": "Each",
+  "basketType": "BR14-BASKET",
+  "destination": "BR14-HUB",
+  "source": "BR14-DONOR",
+  "inventoryId": "BR14-DONOR-STOCK",
+  "destinationInventoryId": "BR14-HUB-STOCK",
+  "clockUTC": "2026-12-18 06:00:00",
+  "expectedETA": "2026-12-18 06:20:00",
+  "revisedETA": "2026-12-18 09:00:00",
+  "packingDate": "2026-12-18",
+  "orders": [
+    {
+      "orderId": "BR14-A",
+      "baskets": 10,
+      "carrierCutoffMinute": 75,
+      "promisedMinute": 95,
+      "assemblyMinutes": 15,
+      "deliveryMinutes": 20,
+      "priority": 0
+    },
+    {
+      "orderId": "BR14-B",
+      "baskets": 5,
+      "carrierCutoffMinute": 90,
+      "promisedMinute": 110,
+      "assemblyMinutes": 15,
+      "deliveryMinutes": 20,
+      "priority": 0
+    },
+    {
+      "orderId": "BR14-C",
+      "baskets": 5,
+      "carrierCutoffMinute": 105,
+      "promisedMinute": 125,
+      "assemblyMinutes": 15,
+      "deliveryMinutes": 20,
+      "priority": 0
+    },
+    {
+      "orderId": "BR14-UNLINKED",
+      "baskets": 1,
+      "carrierCutoffMinute": 105,
+      "promisedMinute": 125,
+      "assemblyMinutes": 15,
+      "deliveryMinutes": 20,
+      "priority": 0
+    }
+  ]
+}

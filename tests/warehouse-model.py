@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Reconcile the packaged warehouse model against the upstream CSV / 按官方快照核对打包模型。"""
+"""Reconcile the packaged warehouse model with the upstream CSV."""
 import csv
 from collections import Counter
 from datetime import date
@@ -17,13 +17,13 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def definition(source):
-    """Read the class XData root / 解析类中唯一的 XML 定义。"""
+    """Parse the XML root from the class XData definition."""
     start = source.index("\n{\n<", source.index("XData ")) + 3
     return ET.fromstring(source[start:source.index("\n}", start)])
 
 
 def verify_languages(read, items):
-    """核对两种原生看板的查询、列、布局、权限和跳转，并验证中文清单只替换列别名。"""
+    """Compare queries, columns, layout, permissions and links across dashboards. Only column aliases should change."""
     pivots = {pivot.get("name"): pivot for pivot in items.findall("pivot")}
     dashboards = {view.get("name"): view for view in items.findall("dashboard")}
     en, zh = dashboards["Warehouse"], dashboards["Warehouse-zh-CN"]
@@ -62,7 +62,7 @@ def verify_languages(read, items):
             assert zh_levels[0].find("property[@isName='true']") is not None
         en_fields = cube.find(f"listing[@name='{name}']").get("fieldList")
         zh_fields = cube.find(f"listing[@name='{name}ZH']").get("fieldList")
-        # 去掉明细字段的展示翻译，验证字段引用、批次判定和列顺序与原始 SQL 完全一致。
+        # Remove translated display labels before comparing SQL references, lot rules and column order.
         zh_fields = re.sub(r"\(BasketRescue\.BILabels_Chinese\(source\.(\w+)\)\)", r"\1", zh_fields)
         zh_fields = re.sub(r"\(BasketRescue\.BILabels_Chinese\((BasketRescue\.CrunchCoLots_ShippingReason\([^)]+\))\)\)", r"(\1)", zh_fields)
         assert re.sub(r" AS [^,]+", "", zh_fields) == re.sub(r" AS [^,]+", "", en_fields)
@@ -75,7 +75,7 @@ def verify_languages(read, items):
 
 
 def verify(read):
-    """Execute the cube scope against original and lookalike IDs / 验证同款合成批次不会混入。"""
+    """Check cube scope against original and lookalike lot IDs."""
     cube = definition(read("src/WarehouseCube.cls"))
     items = definition(read("src/WarehouseDashboard.cls"))
     verify_languages(read, items)

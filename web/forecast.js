@@ -13,7 +13,7 @@
     openLineShare: 'Share of lines still open', orderAgeDays: 'Days since placement'
   };
 
-  // 语言变化时只更新尚未修改的默认草稿，保留用户手工填写的内容和输入焦点。
+  // Translate an untouched default draft while preserving edited text and input focus.
   function localizeDraft(draft, lang) {
     const previous = draft.dataset.defaultText;
     const next = lang === 'zh-CN' ? draft.dataset.chinese : draft.dataset.english;
@@ -25,7 +25,7 @@
     if (draft) localizeDraft(draft, event.detail.lang);
   });
 
-  // 每个风险快照有独立深链，历史回放、浏览器后退和分享引用相同时点。
+  // Give each forecast snapshot a dated deep link for replay, sharing and browser history.
   function url(day, id) {
     const args = new URLSearchParams({date: day.asOf});
     if (id) args.set('order', id);
@@ -38,7 +38,7 @@
     return a;
   }
 
-  // 宽表格在单独的可聚焦容器内滚动，让窄屏全部列可读。
+  // Allow focus and horizontal scrolling on wide tables without widening the page.
   function grid(title, headers, rows) {
     const section = make('section', undefined, 'panel');
     const head = make('div', undefined, 'panelhead');
@@ -74,7 +74,7 @@
     return el;
   }
 
-  // CSV 逐采购行记录观察时点、预测和后续实收缺口，并标明尚未到期的空标签。
+  // Export cutoff evidence, forecasts and later shortages per purchase line. Leave outcomes pending until due.
   function download(day, report) {
     const fields = ['as_of', 'due', 'order', 'supplier', 'warehouse', 'line', 'sku', 'unit',
       'required', 'received_at_cutoff', 'missing_at_cutoff', 'missing_at_due', 'order_missed_due',
@@ -100,7 +100,7 @@
     return o.ruleScore >= 0.60 ? 'High' : o.ruleScore >= 0.45 ? 'Elevated' : 'Watch';
   }
 
-  // 留出期的实际收货只在用户查看复盘时展示，预测卡始终使用前一日可见数据。
+  // Reveal holdout receipts during review and keep forecasts limited to information available at the previous close.
   function showResult(root, day, o) {
     if (o.late === null) {
       root.append(make('p', 'Outcome pending · Requested date falls after the data snapshot.'));
@@ -113,7 +113,7 @@
     root.append(review);
   }
 
-  // 无官方供需分配键时明确告知未关联；替代到货试算只在所选采购行上计算补量。
+  // State when official demand has no explicit allocation and simulate alternatives for one selected purchase line.
   function actions(root, o, day) {
     const contact = details('Contact supplier');
     const draft = make('textarea');
@@ -142,7 +142,9 @@
     const impact = details('View affected demand');
     impact.append(make('p', o.warehouse + ' · ' + o.lines.map(l => l.sku).join(', ') +
       '. This snapshot has no purchase-line allocation to a sales order.'),
-      link('Inspect lot availability for ' + o.lines[0].sku, '#/lots/' + encodeURIComponent(o.lines[0].sku)));
+      link('Inspect lot availability for ' + o.lines[0].sku, '#/lots/' + encodeURIComponent(o.lines[0].sku)),
+      make('p', 'Explore a separate SCO rehearsal with explicit purchase-to-order allocations.'),
+      link('Open multi-order rehearsal', '#/rescue'));
 
     const alternative = details('Simulate alternative supply');
     const choose = make('select'), qty = make('input'), result = make('output');
@@ -158,7 +160,7 @@
     qty.setAttribute('aria-label', 'Alternative quantity');
     result.setAttribute('aria-live', 'polite');
     function calculate() {
-      // 未实收的替代到货仅改变假设余额，不影响采购记录或销售库存。
+      // Apply hypothetical receipts only to the scenario balance, leaving purchase records and sales stock untouched.
       const line = o.lines[Number(choose.value)], addition = qty.valueAsNumber;
       if (!Number.isFinite(addition) || addition < 0) {
         result.textContent = 'Enter a nonnegative quantity.';
@@ -178,7 +180,7 @@
     root.append(contact, impact, alternative);
   }
 
-  // 基线解释直接列出实际排序中贡献最大的两项；模型参数通过独立回测评估。
+  // Show the two largest baseline contributions and evaluate model parameters through the separate backtest.
   function evidence(root, o, day) {
     const section = make('section', undefined, 'panel');
     const head = make('div', undefined, 'panelhead');
@@ -208,7 +210,7 @@
     root.append(section);
   }
 
-  // 回测同时提供命中数、漏报数及概率校准，让读者可以复核上线门槛。
+  // Include hits, misses and probability calibration so the promotion gates can be checked.
   function comparison(report) {
     const b = report.backtest, gate = report.releaseChecks;
     const section = details('Backtest · model vs rules');
@@ -228,7 +230,7 @@
     return section;
   }
 
-  // 日期和订单保存在 URL；初次打开时看最后一次有效观测所预测的下一天，支持离线回放。
+  // Persist the date and order in the URL. Default to the latest observation for offline replay.
   window.renderForecast = async function renderForecast(container, query = new URLSearchParams()) {
     const root = make('section', undefined, 'forecast-screen');
     container.replaceChildren(root);
@@ -282,7 +284,7 @@
       root.append(comparison(replay));
       if (root.isConnected) document.title = 'Purchase risk forecast · Basket Rescue';
     } catch (error) {
-      // 网络中断或无效 JSON 使用稳定文案，便于本地化错误提示。
+      // Normalize connectivity and JSON failures to a message that can be translated consistently.
       const message = error instanceof TypeError || error instanceof SyntaxError ? 'Forecast data is unavailable.' : error.message;
       root.append(make('p', message), link('Open latest forecast', '#/forecast'));
     }

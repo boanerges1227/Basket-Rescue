@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""验证两个独立 IRIS 会话同时认领及交接时的重放与版本控制。"""
+"""Verify retries and version checks across concurrent claim and handoff sessions."""
 from concurrent.futures import ThreadPoolExecutor
 import json
 import os
@@ -9,7 +9,7 @@ from uuid import uuid4
 
 
 def session(container, order, program, **inputs):
-    """将测试键和 JSON 作为环境传入独立 IRIS 进程，要求有明确的成功标记。"""
+    """Pass test keys and JSON via the environment and require a success marker from IRIS."""
     env = dict(os.environ, BR_RACE_ORDER=order, **inputs)
     cmd = ["docker", "exec", "-i", "-e", "BR_RACE_ORDER", container]
     for name in inputs:
@@ -24,7 +24,7 @@ def session(container, order, program, **inputs):
 
 
 def concurrent(container, order, left, right):
-    """在同一主机屏障后向两个独立数据库连接发出请求。"""
+    """Release two database sessions from the same barrier."""
     barrier = Barrier(2)
 
     def submit(payload):
@@ -37,7 +37,7 @@ def concurrent(container, order, left, right):
 
 
 def main():
-    """只创建并清理本轮随机订单，在真实会话中检查同一请求号和并发不同请求。"""
+    """Use a random order ID to test identical retries and competing requests."""
     container = subprocess.check_output(["docker", "compose", "ps", "-q", "sco"], text=True).strip()
     key = "BR-LC-RACE-" + uuid4().hex
     create = ('set o=##class(%DynamicObject).%FromJSONFile(##class(BasketRescue.Assets).DataFile("order.json")),o.orderId=key '
@@ -57,7 +57,7 @@ def main():
         state = session(container, key, 'set r=##class(BasketRescue.Lifecycle).Report(key) write !,"BR_RACE ",r.%ToJSON(),!')
         assert state["version"] == 2 and len(state["events"]) == 2 and state["owner"] in ("Pat","Sam"), state
     finally:
-        # 仅清理刚才由本运行创建且带随机键的 3 类原生对象和审计数据。
+        # Remove only the records and audit data created for this random test order.
         cleanup = ('tstart  set rs=##class(%SQL.Statement).%ExecDirect(,"DELETE FROM BasketRescue.Component WHERE OrderKey=?",key) '
                    'if rs.%SQLCODE<0 { trollback 1 zhalt 1 } '
                    'set line=##class(SC.Data.SalesOrderLine).uidIndexOpen(key_"-1"),sc=line.%DeleteId(line.%Id()) '

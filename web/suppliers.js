@@ -8,7 +8,7 @@
     return element;
   };
 
-  // 通过 URL 保存供应商和采购单上下文，让链接可复制，并支持浏览器后退。
+  // Preserve the supplier and purchase order in the URL for sharing and browser history.
   function link(text, supplier, order) {
     const query = new URLSearchParams();
     if (supplier) query.set('supplier', supplier);
@@ -18,7 +18,7 @@
     return anchor;
   }
 
-  // 节点按文本写入，避免把原生单据中的字符串作为 HTML 解析。
+  // Use text nodes for native document values so they cannot be interpreted as HTML.
   function table(title, columns, rows) {
     const section = el('section');
     section.className = 'panel';
@@ -52,7 +52,7 @@
     return section;
   }
 
-  // 概况按到期采购单加权计算；每家供应商进入其欠交优先的订单清单。
+  // Weight the overview by due orders and open each supplier's list with overdue purchases first.
   function overview(root, report) {
     root.append(el('h1', 'Supplier performance'));
     root.append(el('p', 'Orders due by ' + report.asOf + ' · Actual receipts through end of day · CrunchCo'));
@@ -75,7 +75,7 @@
                                   s.late, s.outstanding, s.future])));
   }
 
-  // 默认聚焦欠交项，可切换查看已迟到收齐、准时、未到期或全部采购单。
+  // Default to short orders and allow switching to late-complete, on-time, future or all purchases.
   function orders(root, report) {
     root.append(link('← All suppliers'), el('h1', report.supplier), el('p', 'Purchase orders as of ' + report.asOf));
     const select = el('select');
@@ -88,7 +88,7 @@
     label.append(select);
     const results = el('div');
     function filterOrders() {
-      // 每次切换只重绘订单表，保持筛选框焦点及当前供应商。
+      // Redraw only the order table to preserve filter focus and the selected supplier.
       const rows = report.orders.filter(o => select.value === 'all' || select.value === o.status);
       results.replaceChildren(table(rows.length + ' orders', ['Purchase order', 'Requested date', 'Warehouse', 'Status'],
         rows.map(o => [link(o.order, report.supplier, o.order), o.requested, o.warehouse, labels[o.status]])));
@@ -98,7 +98,7 @@
     filterOrders();
   }
 
-  // 每行列出要求量、已收和欠交，再展示收货单及尚无实际到达日的运输，便于核对齐套日。
+  // Show required, received and missing quantities with receipts and pending shipments to verify completion time.
   function detail(root, report) {
     root.append(link('← ' + report.supplier, report.supplier), el('h1', 'Purchase order ' + report.order),
       el('p', [report.warehouse, 'Requested ' + report.requested, labels[report.status],
@@ -113,7 +113,7 @@
       }
       root.append(table(line.sku + ' · shipment evidence', ['Shipment', 'Shipment line', 'Quantity', 'Actual delivery', 'ETA', 'Transport status'],
         line.receipts.map(r => [r.shipment, r.receipt, r.quantity + ' ' + line.unit, r.delivered || 'Awaiting delivery', r.eta || '—', r.status])));
-      // 版本时间为应用实际看到 ETA 的 UTC 时刻，支持查看运输资料在上线后的修改。
+      // Use the UTC time when the application observed each ETA revision to trace changes after installation.
       for (const r of line.receipts) {
         if (!r.etaObservations?.length) continue;
         const versions = el('details');
@@ -125,7 +125,7 @@
     }
   }
 
-  // 每次使用独立视图节点，旧请求在用户导航后完成时不会覆盖当前页面。
+  // Keep each view in its own node so an earlier request cannot overwrite a later navigation.
   window.renderSuppliers = async function renderSuppliers(container, {supplier, order} = {}) {
     const root = el('div');
     root.className = 'supplier-screen';
@@ -144,7 +144,7 @@
       else overview(root, report);
       if (root.isConnected) document.title = root.querySelector('h1').textContent + ' · Basket Rescue';
     } catch (error) {
-      // 浏览器自身的网络和解析错误因平台而异，统一为可切换语言的页面提示。
+      // Normalize platform-specific network and parsing errors for consistent localization.
       const message = error instanceof TypeError || error instanceof SyntaxError ? 'Supplier data unavailable' : error.message;
       root.replaceChildren(link('← All suppliers'), el('p', message));
     }

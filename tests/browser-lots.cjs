@@ -1,5 +1,5 @@
 // Exercise the native product picker, manual item entry and date boundary in a mobile browser.
-// 在窄屏中验证官方商品选择、手动货号输入以及装配日期变化后的效期边界。
+// Check catalog selection, manual SKU entry and packing-date eligibility boundaries on a narrow screen.
 const assert = require('node:assert/strict');
 const { chromium } = require('playwright');
 

@@ -1,14 +1,14 @@
-/// 通过 SCO 生产的 HTTP 实际走完超限、去重、值班、故障及原生 Issue 自动恢复。
+/// Run threshold crossings, deduplication, shift actions, failures and native Issue recovery through the production HTTP path.
 Class BasketRescue.HumidityTest Extends %RegisteredObject
 {
 
-/// 单独汇报断言名称，避免将未生成 Issue 的场景记为通过。
+/// Report each failed assertion by name, including missing expected Issues.
 ClassMethod Check(value As %Boolean, message As %String)
 {
     if 'value { throw ##class(%Exception.General).%New(message) }
 }
 
-/// 检查 SQL 原生 Issue，避免仅断言投影中的活动标志。
+/// Inspect the native SQL Issue row as well as the projected active flag.
 ClassMethod Native(uid As %String, status As %String)
 {
     &sql(SELECT COUNT(*) INTO :n FROM SC_Data.Issue WHERE uid=:uid AND status=:status AND impactedObjectType='Location' AND triggerType='KPI' AND triggerObjectId='BasketRescueHumidityReplay' AND impactedObjectId='LOC-WARE-001')
@@ -16,14 +16,14 @@ ClassMethod Native(uid As %String, status As %String)
     do ..Check(n=1,"Missing native humidity issue: "_status)
 }
 
-/// 在独立项目上运行，测试会将回放推进到下一个活动事件，不删除任何历史。
+/// Run in an isolated project. Advance replay to the next incident while preserving its history.
 ClassMethod Run()
 {
     set site=##class(BasketRescue.Humidity).#Site
     do ##class(BasketRescue.Humidity).Seed()
     do ##class(BasketRescue.Humidity).Configure(75,70)
     set last=$get(^BasketRescueHumidity(site,"replay","lastStep"),2)
-    // 先走到新的六小时边界，从正常值验证新事件；最后再准备一个可用于演示的活动告警。
+    // Advance to a fresh six-hour boundary, verify a new incident from normal readings and leave an active alert for the demo.
     set base=((last\6)+1)*6
     for i=last+1:1:base { set s=##class(BasketRescue.Humidity).Poll(i) }
     do ..Check('s.active,"Expected normal state")

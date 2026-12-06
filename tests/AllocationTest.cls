@@ -67,7 +67,7 @@ ClassMethod Run()
     write !,"PASS: shared allocation, multi-route freight and stock, whole-order release, deadlines, event replay and version conflicts",!
 }
 
-/// 检查同批订单的运费、跨仓共享余额、整单回滚和决策解释。
+/// Check batch freight, shared donor balances, whole-order release and allocation evidence.
 ClassMethod Network(planner As %String)
 {
     set spec=$classmethod(planner,"Fixture","allocation-network.json"),r=$classmethod(planner,"Compare",spec)

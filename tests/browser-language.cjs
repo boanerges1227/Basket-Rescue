@@ -1,10 +1,10 @@
-// 在真实浏览器验证语言选择、恢复、深链接和表单草稿；测试全程只读取业务数据。
+// Verify language preference, restoration, deep links and editable drafts in a read-only browser session.
 const assert = require('node:assert/strict');
 const {chromium} = require('playwright');
 
 const base = 'http://127.0.0.1:' + (process.env.BASKET_RESCUE_WEB_PORT || '52873') + '/basket-rescue/';
 
-// 按浏览器语言首次进入；在同一控件上双向切换，确保仅改变展示文字。
+// Switch languages on the same controls and verify that their values survive.
 async function verify(browser) {
   const context = await browser.newContext({locale:'zh-CN',viewport:{width:390,height:844}});
   const page = await context.newPage();
@@ -31,7 +31,7 @@ async function verify(browser) {
   await page.getByRole('heading',{name:'CrunchCo lot finder'}).waitFor();
   assert.equal(await page.locator('html').getAttribute('lang'),'en');
 
-  // 同一采购回放内切换不得重置日期、当前采购单、已经展开的证据和手工修改的草稿。
+  // Keep the date, purchase order, expanded evidence and edited draft when switching within a replay.
   await page.goto(base+'#/forecast');
   await page.getByLabel('Review date').selectOption('2026-12-10');
   await page.waitForURL('**/*date=2026-12-10');
@@ -51,7 +51,7 @@ async function verify(browser) {
   await context.close();
 }
 
-// 英文浏览器的首次展示与已选择中文的其他浏览器上下文互不影响。
+// A fresh English browser context must be independent of the Chinese context.
 async function run() {
   const browser=await chromium.launch({channel:'chrome'});
   try {

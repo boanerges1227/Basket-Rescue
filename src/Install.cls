@@ -3,7 +3,6 @@ Class BasketRescue.Install Extends %RegisteredObject
 {
 
 /// Install the viewer role and route, returning any security or SQL error to the installer.
-/// 在 SC 命名空间安装只读角色和网关路由，并把角色配置或 SQL 授权错误返回给安装器。
 ClassMethod ConfigureWeb() As %Status
 {
     set sc=$$$OK
@@ -12,7 +11,7 @@ ClassMethod ConfigureWeb() As %Status
         set role="BasketRescueViewer", app="/basket-rescue"
         new $namespace
         set $namespace="%SYS"
-        // 激活 SC 门户内置的 BI 页面，沿用门户已有的身份验证配置。
+        // Enable native BI pages under the existing portal authentication settings.
         set bi("DeepSeeEnabled")=1
         $$$ThrowOnError(##class(Security.Applications).Modify("/csp/sc",.bi))
         if '##class(Security.Roles).Exists(role) {
@@ -25,7 +24,7 @@ ClassMethod ConfigureWeb() As %Status
         else { set sc=##class(Security.Applications).Create(app,.props) }
         $$$ThrowOnError(sc)
         set $namespace="SC"
-        // 只向浏览器提供本应用的缺料告警投影，避免授权查询其他 SCO 问题。
+        // Grant access only to the shortage projection scoped to this application.
         do ..ExecuteSQL("CREATE OR REPLACE VIEW BasketRescue.OpenShortages AS SELECT impactedObjectId,uid,severity FROM SC_Data.Issue WHERE triggerType='KPI' AND triggerObjectId='BasketRescueShortOrders' AND impactedObjectType='SalesOrder' AND status='open'")
         for table="Component","Reservation","OpenShortages" {
             do ..ExecuteSQL("GRANT SELECT ON BasketRescue."_table_" TO BasketRescueViewer")
@@ -34,7 +33,7 @@ ClassMethod ConfigureWeb() As %Status
     quit sc
 }
 
-/// 执行安装所需的 SQL 并保留底层错误。
+/// Execute installation SQL and propagate database errors.
 ClassMethod ExecuteSQL(sql As %String)
 {
     set rs=##class(%SQL.Statement).%ExecDirect(,sql)
@@ -42,7 +41,6 @@ ClassMethod ExecuteSQL(sql As %String)
 }
 
 /// Import the review inputs and build their native issue, stock and allocation projections.
-/// 导入礼篮订单并刷新原生缺料问题，再初始化调出仓库存、重放分配事件和导入官方批次。
 ClassMethod LoadSample()
 {
     do ##class(BasketRescue.Demo).Run()
@@ -55,7 +53,6 @@ ClassMethod LoadSample()
 }
 
 /// Seed the isolated lot-controlled order and recalculate its native shortage issue.
-/// 初始化隔离的批次订单，再按实际可发库存刷新原生缺料问题。
 ClassMethod LoadShelfOrder()
 {
     do ..RefreshWarehouse()
@@ -63,10 +60,11 @@ ClassMethod LoadShelfOrder()
     do ##class(BasketRescue.Humidity).Seed()
     do ##class(BasketRescue.ShelfOrder).Seed()
     do ##class(BasketRescue.Lifecycle).Seed()
+    do ##class(BasketRescue.RescueImpact).Seed()
     do ##class(BasketRescue.Demo).Refresh()
 }
 
-/// Build inventory facts and register the read-only SCO business KPI / 串行构建立方体并幂等注册效期指标。
+/// Build inventory facts and register the shelf-life KPI idempotently.
 ClassMethod RefreshWarehouse()
 {
     lock +^BasketRescueWarehouseRefresh:30
@@ -81,7 +79,7 @@ ClassMethod RefreshWarehouse()
         if '##class(SC.Core.Analytics.KPI.KpiDefinition).nameIDXExists(spec.name) {
             throw ##class(%Exception.General).%New("Missing warehouse KPI: "_spec.name)
         }
-        // 在安装身份下计算快照，匿名看板只读取结果，无需 BI 执行权限。
+        // Calculate the summary at installation so the viewer does not need BI execution privileges.
         set rs=##class(%DeepSee.ResultSet).%New()
         $$$ThrowOnError(rs.%PrepareMDX("SELECT [Measures].[%COUNT] ON 0 FROM BasketRescueWarehouse WHERE ([ShelfLife].[H1].[Window].&[short-life])"))
         $$$ThrowOnError(rs.%Execute())

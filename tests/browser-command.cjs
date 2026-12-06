@@ -1,17 +1,17 @@
-// 从运行中的 SCO 读取订单和方案，使用真实 Chrome 验证指挥台交互，全程只执行读操作。
+// Verify command-center interactions in Chrome using live, read-only SCO projections.
 const assert = require('node:assert/strict');
 const { chromium } = require('playwright');
 
 const base = 'http://127.0.0.1:' + (process.env.BASKET_RESCUE_WEB_PORT || '52873') + '/basket-rescue/';
 
-// 取独立服务端投影，核对当前演练库的队列、旧发运凭据及可操作的试算。
+// Fetch the server projection independently to check the queue, historical shipments and actionable plans.
 async function projection(request, params = {}) {
   const response = await request.get(base + 'data?' + new URLSearchParams({view:'command', ...params}));
   assert.equal(response.status(), 200);
   return response.json();
 }
 
-// 在保留了已发运旧单的验收卷中，寻找仍开放的试算样本并验证跨页队列。
+// Walk all queue pages to find an open rehearsal order alongside retained shipments.
 async function queueRows(request) {
   const rows = [];
   let after = '';
@@ -24,13 +24,13 @@ async function queueRows(request) {
   }
 }
 
-// 打开保留了选单上下文的链接，避免前一张单的 DOM 被误认为加载完成。
+// Wait for the selected order heading so the previous order cannot satisfy readiness checks.
 async function selectOrder(page, order) {
   await page.goto(base + '#/command/' + encodeURIComponent(order));
   await page.getByRole('heading',{name:order,exact:true}).waitFor();
 }
 
-// 拖动和键盘都要同步移动装配块、更新整单数、运费与截单差值。
+// Dragging or using arrow keys must update assembly timing, whole orders, freight and cutoff margin together.
 async function testWindow(page, model) {
   const order = model.selectedOrder;
   const risk = model.risks.find(row => row.orderId === order);
@@ -76,7 +76,7 @@ async function testWindow(page, model) {
   await page.getByRole('heading',{name:order,exact:true}).waitFor();
 }
 
-// 窄屏移动后检查横向溢出和键盘可达性；截图由调用方指定，不写入生产数据。
+// Check narrow-screen overflow and keyboard access. Screenshots go to the caller's path.
 async function testNarrow(page, order, hasWindow) {
   await page.setViewportSize({width:390,height:844});
   await page.emulateMedia({reducedMotion:'reduce'});
@@ -95,7 +95,7 @@ async function testNarrow(page, order, hasWindow) {
   }
 }
 
-// 复用已安装 Chrome 和项目惯用 Playwright 包，支持干净库与已升级卷。
+// Reuse installed Chrome and Playwright on both fresh and upgraded volumes.
 async function run() {
   const browser=await chromium.launch({channel:'chrome'});
   try {

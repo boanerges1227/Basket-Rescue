@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  // 所有操作员与货运单提供的字符串都通过 textContent 写入。
+  // Write all operator and shipment strings through textContent.
   function tag(name, text, className) {
     const element = document.createElement(name);
     if (text !== undefined) element.textContent = text;
@@ -9,14 +9,14 @@
     return element;
   }
 
-  // 操作员录入的备注、姓名和原生编号始终按原文显示。
+  // Preserve original operator notes, names and document identifiers.
   function literal(value) {
     const node = tag('span', value);
     node.setAttribute('translate', 'no');
     return node;
   }
 
-  // 将标签和原始凭据放在独立节点中，切换语言时保留单据内容。
+  // Keep labels and receipt values in separate nodes so language changes preserve the underlying evidence.
   function detailParts(...parts) {
     const result = document.createDocumentFragment();
     for (const part of parts.filter(Boolean)) {
@@ -26,7 +26,7 @@
     return result;
   }
 
-  // 通过关联的 label 暴露无障碍名称，支持键盘选择操作和提交。
+  // Provide associated labels for accessible field names and keyboard selection and submission.
   function field(form, label, name, value = '', options = null) {
     const wrap = tag('label', label + ' ');
     const input = tag(options ? 'select' : 'input');
@@ -44,7 +44,7 @@
     return input;
   }
 
-  // 风险管理员可追溯原承诺；旧订单缺少承诺时保留未知。
+  // Expose the recorded promise and leave timing unconfirmed on historical orders without one.
   function timing(value) {
     return value === '' || value == null ? 'Unconfirmed' : value ? 'On time' : 'Late / unresolved loss';
   }
@@ -52,7 +52,7 @@
   const titles = {alert:'Shortage issue opened', confirm:'Transfer reserved', ship:'Transfer shipped', receive:'Transfer received', assemble:'Baskets assembled', dispatch:'Sales order dispatched', claim:'Claim order', handoff:'Hand off order', pod:'Post customer receipt',
     replace:'Ship replacement', writeoff:'Write off discrepancy'};
 
-  // 将过账明细与承诺分别展示；时间轴列出操作人、UTC、场景分钟、外部参考和原生发运号。
+  // Separate posted evidence from promises and include operator, UTC time, scenario minute and native references.
   function evidence(host, p) {
     host.append(tag('h2', 'Customer delivery & case history'));
     const facts = tag('dl', undefined, 'facts');
@@ -73,7 +73,7 @@
     }
     if (p.decision && p.decision.reason) {
       const details = tag('details', undefined, 'item');
-      // 当前预留凭据包含系统生成的整单试算；历史单的自由文本按原文保留。
+      // Translate system-generated reservation decisions and preserve free text from historical receipts.
       const reason = tag('p', p.decision.reason);
       if (!/^Waiting covers [\d.]+ of [\d.]+ baskets on time\. Transfer covers all /.test(p.decision.reason))
         reason.setAttribute('translate', 'no');
@@ -98,7 +98,7 @@
     if (!p.alerts?.length) host.append(tag('p','Shortage alert time · No recorded issue'));
     if (p.events.length || p.movements?.length || p.alerts?.length) {
       const list = tag('ol');
-      // 各操作的真实 UTC 时间独立于演示场景分钟。
+      // Keep actual UTC posting times separate from simulated elapsed minutes.
       const timeline = (p.alerts || []).concat(p.movements || [], p.events).sort((a,b) => a.utc.localeCompare(b.utc));
       for (const e of timeline) {
         const knownActor = ['Operator not recorded', 'Local IRIS session'].includes(e.actor) &&
@@ -116,7 +116,7 @@
     }
   }
 
-  // 仅显示与当前状态和服务器授权相符的操作；权限、数量和版本仍由 SCO 复核。
+  // Show actions for the current state and operator. SCO validates permission, quantity and version again.
   function actions(p, model) {
     if (model.operatorOrder !== p.order || ['Delivered','Closed with write-off'].includes(p.stage)) return [];
     if (!p.owner) return ['claim'];
@@ -130,14 +130,14 @@
     return result;
   }
 
-  // 数量和场景分钟按原生整数送入，零实签可用于拒收。
+  // Send integer quantities and scenario minutes. A zero signed quantity represents refused delivery.
   function numeric(form, label, name, min, max, value) {
     const input = field(form,label,name,String(value));
     input.type = 'number'; input.min = String(min); input.max = String(max); input.step = '1';
     return input;
   }
 
-  // 摘取选定发运行，签收只接受当前订单仍待签收的发运行。
+  // Restrict the shipment-line selector to pending receipts for the current order.
   function inputs(form, action, p) {
     if (action === 'claim') return;
     if (action === 'handoff') {
@@ -171,7 +171,7 @@
     form.append(tag('p','Manual scenario record · ' + p.clock));
   }
 
-  // 绑定客户端请求号；网络中断时重试原请求使用相同编号，已提交事件不重复处理。
+  // Reuse the client request ID after transport errors so a committed event cannot be applied twice.
   window.mountLifecycle = async function mountLifecycle(root, order, model = {}) {
     const token = Symbol();
     root.lifecycleToken = token;

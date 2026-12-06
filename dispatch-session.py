@@ -18,14 +18,18 @@ from urllib.parse import parse_qs, quote, urlsplit
 from urllib.request import ProxyHandler, build_opener
 
 ROOT = Path(__file__).resolve().parent
-IRIS_COMMAND = """ try { set result=##class(BasketRescue.Transfer).WebAction($system.Util.GetEnviron("BR_ACTION"),$system.Util.GetEnviron("BR_ORDER"),$system.Util.GetEnviron("BR_PLAN")) write !,"BR_RESULT ",result.%ToJSON(),! } catch problem { zhalt 1 }
+IRIS_COMMAND = """ try { set result=##class(BasketRescue.Transfer).WebAction($system.Util.GetEnviron("BR_ACTION"),$system.Util.GetEnviron("BR_ORDER"),$system.Util.GetEnviron("BR_PLAN"),$system.Util.GetEnviron("BR_DECISION")) write !,"BR_RESULT ",result.%ToJSON(),! } catch problem { zhalt 1 }
  halt
 """
 LIFECYCLE_COMMAND = """ try { set payload=##class(%DynamicObject).%FromJSON($system.Util.GetEnviron("BR_BODY")),result=##class(BasketRescue.Lifecycle).Post($system.Util.GetEnviron("BR_ORDER"),payload,$system.Util.GetEnviron("BR_ACTOR"),+$system.Util.GetEnviron("BR_WRITE_OFF")) write !,"BR_RESULT ",result.%ToJSON(),! } catch problem { zhalt 1 }
  halt
 """
+# Recompute the decision under the local operator identity before freezing it.
+SAVE_COMMAND = """ try { set cmd=##class(%DynamicObject).%FromJSON($system.Util.GetEnviron("BR_BODY")),result=##class(BasketRescue.RescueDecision).Save(cmd,$system.Util.GetEnviron("BR_ORDER"),$system.Util.GetEnviron("BR_ACTOR")) write !,"BR_RESULT ",result.%ToJSON(),! } catch problem { zhalt 1 }
+ halt
+"""
 ASSETS = {"": ("index.html", "text/html")}
-for name in ("app.js", "suppliers.js", "command.js", "lifecycle.js", "forecast.js",
+for name in ("app.js", "suppliers.js", "command.js", "lifecycle.js", "forecast.js", "rescue.js",
              "i18n.js", "i18n-command.js", "i18n-purchase.js", "i18n-warehouse.js"):
     ASSETS[name] = (name, "text/javascript")
 for name in ("styles.css", "command.css"):
@@ -83,15 +87,17 @@ class Console(BaseHTTPRequestHandler):
                     return self.error_json(403, "Start link expired.")
                 self.server.first_link = None
             target = "/basket-rescue/#/orders/" + quote(self.server.order, safe="")
+            if self.server.decision:
+                target += "?decision=" + self.server.decision
             return self.reply(303, headers=[("Location", target), ("Set-Cookie",
                 "br_dispatch=" + self.server.cookie + "; HttpOnly; SameSite=Strict; Path=/basket-rescue/")])
-        # 操作员使用随机本地端口，原生 BI 和 Issue 在实际 SCO 网关上登录。
+        # Native BI and issue links use the SCO gateway rather than the temporary operator port.
         dashboard = "/csp/sc/_DeepSee.UserPortal.DashboardViewer.zen"
         if path == dashboard or re.fullmatch(r"/api/SC/scdata/v1/issues/[A-Za-z0-9_-]{1,120}", path):
             gateway = urlsplit(self.server.data_url)
             target = path
             if path == dashboard:
-                # 只允许项目内两个已安装的仓库看板，保留用户选择的语言。
+                # Redirect only to the two installed warehouse dashboards and preserve the selected language.
                 choices = parse_qs(urlsplit(self.path).query).get("DASHBOARD")
                 view = "Warehouse-zh-CN" if choices == ["Basket Rescue/Warehouse-zh-CN.dashboard"] else "Warehouse"
                 target = dashboard + "?DASHBOARD=Basket%20Rescue/" + view + ".dashboard"
@@ -105,7 +111,8 @@ class Console(BaseHTTPRequestHandler):
         if name in ASSETS:
             filename, mime = ASSETS[name]
             return self.reply(200, (ROOT / "web" / filename).read_bytes(), mime)
-        if name in {"allocation", "lots/next", "suppliers", "lifecycle", "forecast-data"}:
+        if (name in {"allocation", "lots/next", "suppliers", "lifecycle", "forecast-data", "rescue"}
+                or re.fullmatch(r"rescue-decisions/[a-f0-9]{64}(?:/check)?", name)):
             # Forward only these read-only projections to the fixed local gateway.
             query = urlsplit(self.path).query
             url = self.server.data_url.removesuffix("data") + name + ("?" + query if query else "")
@@ -132,11 +139,12 @@ class Console(BaseHTTPRequestHandler):
         if (not self.signed_in() or self.headers.get("Origin") != "http://" + self.server.host
                 or self.headers.get("X-Basket-Rescue") != "dispatch"):
             return self.error_json(403, "Open the local operator session.")
-        # 履约写入复用订单会话，操作人及核销权限只从本地启动选项获得。
+        # Use the order-scoped session identity and its write-off permission for lifecycle changes.
         command = ["docker", "compose", "exec", "-T", "-e", "BR_ORDER=" + self.server.order,
                    "-e", "BR_ACTOR=" + self.server.actor]
         script = IRIS_COMMAND
-        if self.path == "/basket-rescue/actions/" + self.server.order + "/lifecycle":
+        save_decision = self.path == "/basket-rescue/rescue-decisions"
+        if save_decision or self.path == "/basket-rescue/actions/" + self.server.order + "/lifecycle":
             if self.headers.get_content_type() != "application/json":
                 return self.error_json(415, "Send a JSON object.")
             try:
@@ -150,11 +158,17 @@ class Console(BaseHTTPRequestHandler):
                 return self.error_json(400, "Invalid action body.")
             command.extend(["-e", "BR_BODY=" + json.dumps(body, ensure_ascii=True),
                             "-e", "BR_WRITE_OFF=" + str(int(self.server.allow_writeoff))])
-            script = LIFECYCLE_COMMAND
+            script = SAVE_COMMAND if save_decision else LIFECYCLE_COMMAND
         else:
             match = re.fullmatch(r"/basket-rescue/actions/([^/]+)/(quote|confirm|ship|receive|assemble|dispatch)(?:/([1-9][0-9]{0,17}))?", self.path)
             if not match or match[1] != self.server.order or (match[2] != "quote") != bool(match[3]):
                 return self.error_json(404, "Unknown order or action.")
+            decision = self.headers.get("X-Basket-Decision", self.server.decision or "")
+            if self.server.decision and decision != self.server.decision:
+                return self.error_json(403, "Use the decision authorized for this session.")
+            if decision and not re.fullmatch(r"[a-f0-9]{64}", decision):
+                return self.error_json(400, "Invalid decision identifier.")
+            command.extend(["-e", "BR_DECISION=" + decision])
             command.extend(["-e", "BR_ACTION=" + match[2], "-e", "BR_PLAN=" + (match[3] or "")])
         command.extend(["sco", "iris", "session", "IRIS", "-U", "SC"])
         try:
@@ -173,7 +187,10 @@ def main():
     parser.add_argument("--port", type=int, default=52874)
     parser.add_argument("--actor", default="Local operator", help="Display name recorded in the order history")
     parser.add_argument("--allow-writeoff", action="store_true", help="Allow this operator to resolve a recorded shortage by write-off")
+    parser.add_argument("--decision", help="Open the order quote from a saved multi-order decision")
     args = parser.parse_args()
+    if args.decision and not re.fullmatch(r"[a-f0-9]{64}", args.decision):
+        parser.error("Supply a valid decision identifier.")
     if not args.actor.strip() or len(args.actor) > 60 or not args.actor.isprintable():
         parser.error("Supply a printable actor name up to 60 characters.")
     if not re.fullmatch(r"[A-Za-z0-9_-]{1,60}", args.order):
@@ -183,6 +200,7 @@ def main():
         server.host = f"127.0.0.1:{server.server_port}"
         server.data_url = f"http://127.0.0.1:{gateway}/basket-rescue/data"
         server.reader = build_opener(ProxyHandler({}))
+        server.decision = args.decision
         server.order = args.order
         server.actor = args.actor.strip()
         server.allow_writeoff = args.allow_writeoff

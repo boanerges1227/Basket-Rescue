@@ -1,11 +1,11 @@
-// 在独立演练库通过真实浏览器完成预留、发运、客户短收、补发和再次签收。
+// Exercise reservation, dispatch, short delivery, replacement and final receipt on an isolated rehearsal database.
 const assert = require('node:assert/strict');
 const {spawn} = require('node:child_process');
 const {once} = require('node:events');
 const {createInterface} = require('node:readline');
 const {chromium} = require('playwright');
 
-// 每次动作后从只读网关独立核对同一订单的版本和凭据。
+// Read the order version and receipts from the public gateway after each operator action.
 async function verifyDelivery() {
   const order = 'BR-LOT-001';
   const base = 'http://127.0.0.1:' + process.env.BASKET_RESCUE_WEB_PORT + '/basket-rescue/';
@@ -53,7 +53,7 @@ async function verifyDelivery() {
       await btn('Post case action');
       const response=await reply;
       assert.ok(response.ok(),JSON.stringify(await response.json()));
-      // 等待事件触发的队列刷新结束，避免在旧表单中录入下一步。
+      // Wait for the event-driven queue refresh before filling the next form.
       await page.waitForFunction(v=>document.querySelectorAll('.rc-console').length &&
         Array.from(document.querySelectorAll('li')).some(el=>el.textContent.includes(v)), fields.find(x=>x[0]==='Delivery reference')[1]);
       return details();
@@ -70,7 +70,7 @@ async function verifyDelivery() {
       ['Scenario minute after planning start',245]]);
     assert.equal(state.stage,'Delivered'); assert.equal(state.receivedQty,273);
     assert.equal(state.shippedOnTime,1); assert.equal(state.customerOnTime,0);
-    // 从主库的过账投影逐项核实原始告警、仓内责任人和补发后的未结数量。
+    // Verify the original alert, warehouse operator and outstanding quantity against the posted projection.
     assert.equal(state.exceptionQty,0); assert.equal(state.awaitingQty,0);
     assert.ok(state.alerts.some(e=>e.id && e.utc && e.status==='closed'));
     assert.deepEqual(state.movements.map(e=>e.action),['confirm','ship','receive','assemble','dispatch']);

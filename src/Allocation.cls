@@ -3,7 +3,6 @@ Class BasketRescue.Allocation Extends %RegisteredObject
 {
 
 /// Load the synthetic scenario shipped with Compose and IPM.
-/// 按文件名读取 Compose 或 IPM 安装的合成场景，只接受数据目录中的 JSON 文件。
 ClassMethod Fixture(name As %String = "allocation.json") As %DynamicObject
 {
     if '$match(name,"^[A-Za-z0-9_-]+[.]json$") { do ##class(BasketRescue.AllocationSchema).Fail("Expected an allocation JSON filename") }
@@ -11,7 +10,6 @@ ClassMethod Fixture(name As %String = "allocation.json") As %DynamicObject
 }
 
 /// Read the sample decision and indicate whether the same event has already been recorded.
-/// 试算当前输入，并核对相同事件编号下保存的输入，以判断此场景是否已记录。
 ClassMethod Preview(spec As %DynamicObject = "") As %DynamicObject
 {
     if '$isobject(spec) { set spec=..Fixture() }
@@ -25,7 +23,6 @@ ClassMethod Preview(spec As %DynamicObject = "") As %DynamicObject
 }
 
 /// Compare original and revised arrival times; each branch receives a new private set of balances.
-/// 使用同一库存快照，分别按原定与延迟到货时间试算等待和调拨，两种策略独立扣减库存。
 ClassMethod Compare(spec As %DynamicObject) As %DynamicObject
 {
     do ##class(BasketRescue.AllocationSchema).Validate(spec)
@@ -41,7 +38,6 @@ ClassMethod Compare(spec As %DynamicObject) As %DynamicObject
 }
 
 /// Prefer more on-time whole orders; waiting wins the cost tie because it never incurs transfer freight.
-/// 只有调拨能增加按时交付的整单数时才推荐调拨；整单数相同则等待，以节省运费。
 ClassMethod Alternatives(spec As %DynamicObject, eta As %Integer) As %DynamicObject [ Private ]
 {
     set result={},result.wait=..Plan(spec,eta,0),result.transfer=..Plan(spec,eta,1)
@@ -54,7 +50,7 @@ ClassMethod Alternatives(spec As %DynamicObject, eta As %Integer) As %DynamicObj
     quit result
 }
 
-/// 对同批订单分别测量原方案和增加多线路试算后的完整策略选择；不读写回执或库存。
+/// Time the original and multi-route strategies on the same orders without changing inventory or receipts.
 ClassMethod Benchmark(spec As %DynamicObject, iterations As %Integer = 100) As %DynamicObject
 {
     do ##class(BasketRescue.AllocationSchema).Validate(spec)
@@ -68,7 +64,7 @@ ClassMethod Benchmark(spec As %DynamicObject, iterations As %Integer = 100) As %
     set r.originalStrategy=original.recommendation,r.extendedStrategy=extended.recommendedStrategy
     set r.originalWholeOrders=originalPlan.wholeOrders,r.extendedWholeOrders=networkPlan.wholeOrders,r.additionalWholeOrders=networkPlan.wholeOrders-originalPlan.wholeOrders
     set r.originalFreightCNY=originalPlan.freightCNY,r.extendedFreightCNY=networkPlan.freightCNY,r.additionalFreightCNY=networkPlan.freightCNY-originalPlan.freightCNY
-    // 分别预热后交替执行，计时范围只含策略计算，不含 JSON 校验、回执、容器启动和网络传输。
+    // Warm both paths, then alternate measurements covering only the allocation decisions.
     set oldTime=0,newTime=0
     for i=1:1:iterations {
         set t=$ztimestamp,original=..Alternatives(baseline,eta),oldTime=oldTime+..Elapsed(t,$ztimestamp)
@@ -78,14 +74,13 @@ ClassMethod Benchmark(spec As %DynamicObject, iterations As %Integer = 100) As %
     quit r
 }
 
-/// 将 IRIS 高精度日时钟差转换为秒，包含跨午夜的日期差。
+/// Convert the difference between two IRIS timestamps to seconds, including a midnight rollover.
 ClassMethod Elapsed(start As %String, finish As %String) As %Numeric [ Private ]
 {
     quit (($piece(finish,",",1)-$piece(start,",",1))*86400)+($piece(finish,",",2)-$piece(start,",",2))
 }
 
 /// Allocate by latest assembly start, then descending priority, then ascending order ID.
-/// 先按最晚装配时间升序处理，再按优先级降序、订单号升序分配共享库存，最终只汇总可整单交付的订单。
 ClassMethod Plan(spec As %DynamicObject, eta As %Integer, transfer As %Boolean, network As %Boolean = 0) As %DynamicObject [ Private ]
 {
     set route=spec.route,event=spec.event,arrival=route.departureMinute+route.transitMinutes
@@ -125,25 +120,30 @@ ClassMethod Plan(spec As %DynamicObject, eta As %Integer, transfer As %Boolean, 
 }
 
 /// Stage component requirements for one order. Debit shared balances only when every component fits.
-/// 按配方逐项核对截点前可用的数量。整单齐套才扣减共享库存；缺任一组件则将全部库存留给后续订单。
-ClassMethod Allocate(order As %DynamicObject, recipe As %DynamicObject, deadline As %Integer, eta As %Integer, arrival As %Integer, ByRef local, ByRef inbound, ByRef donor, Output taken As %Integer, network As %Boolean, ByRef networkState) As %DynamicObject [ Private ]
+ClassMethod Allocate(order As %DynamicObject, recipe As %DynamicObject, deadline As %Integer, eta As %Integer, arrival As %Integer, ByRef local, ByRef inbound, ByRef donor, Output taken As %Integer, network As %Boolean, ByRef networkState, own As %DynamicObject = "", supplierLimit As %String = "") As %DynamicObject
 {
     set row={},row.orderId=order.orderId,row.basketType=order.basketType,row.baskets=order.baskets,row.priority=order.priority
     set row.latestAssemblyMinute=deadline,row.readyBaskets=order.baskets,row.components=[]
     set row.carrierCutoffMinute=order.carrierCutoffMinute,row.promisedMinute=order.promisedMinute
     set row.assemblyMinutes=order.assemblyMinutes,row.deliveryMinutes=order.deliveryMinutes
-    // 逐 SKU 选线受首单固定费影响，按键排序确保同一 JSON 对象调整属性顺序后仍可重放。
+    // Sort SKU keys because each route's first allocation incurs a fixed charge and may affect the next route choice.
     if network { set recipe=##class(%DynamicObject).%FromJSON(##class(BasketRescue.AllocationSchema).Canonical(recipe)) }
     set iter=recipe.%GetIterator(),reason="",taken=0
     while iter.%GetNext(.sku,.per) {
         set part={},part.sku=sku,part.perBasket=per,part.required=per*order.baskets
         set part.localAvailable=$select(deadline<0:0,1:local(sku))
         set part.supplierAvailable=$select(eta<=deadline:$get(inbound(sku)),1:0)
+        if (supplierLimit'="")&&(part.supplierAvailable>supplierLimit) { set part.supplierAvailable=+supplierLimit }
         if network {
             set part.transferAvailable=##class(BasketRescue.AllocationNetwork).Available(sku,deadline,.networkState),part.transfers=[]
         }
         else { set part.transferAvailable=$select(arrival<=deadline:$get(donor(sku)),1:0) }
         set part.available=part.localAvailable+part.supplierAvailable+part.transferAvailable
+        // Order-owned reservations were excluded from shared stock. Only this order can consume these units.
+        if $isobject(own) {
+            set part.reservedAvailable=+own.%Get(sku),part.fromReserved=0
+            set part.available=part.available+part.reservedAvailable
+        }
         set part.shortage=$select(part.required>part.available:part.required-part.available,1:0)
         set possible=part.available\per
         if possible<row.readyBaskets { set row.readyBaskets=possible }
@@ -159,16 +159,26 @@ ClassMethod Allocate(order As %DynamicObject, recipe As %DynamicObject, deadline
         set row.reason=$select(deadline<0:"Insufficient time to assemble and deliver.",1:reason_". No components allocated.")
         quit row
     }
-    // Consume destination stock and on-time inbound supply before drawing any paid donor units.
-    // 齐套后先扣目的仓现货，再扣能按时到达的供应商库存，最后才使用需付运费的调拨库存。
+    // Spend order-owned reservations and assigned inbound first, then free destination stock, shared inbound and paid donor units.
     set iter=row.components.%GetIterator()
     while iter.%GetNext(.idx,.part) {
         set sku=part.sku,qty=part.required
+        if $isobject(own) {
+            set part.fromReserved=$select(qty<part.reservedAvailable:qty,1:part.reservedAvailable),qty=qty-part.fromReserved
+        }
+        // An on-time purchase allocation belongs to this order. Draw it before spending shared local stock.
+        if supplierLimit'="" {
+            set part.fromSupplier=$select(qty<part.supplierAvailable:qty,1:part.supplierAvailable)
+            set qty=qty-part.fromSupplier
+        }
         set part.fromLocal=$select(qty<part.localAvailable:qty,1:part.localAvailable)
         set qty=qty-part.fromLocal,local(sku)=local(sku)-part.fromLocal
-        set part.fromSupplier=$select(qty<part.supplierAvailable:qty,1:part.supplierAvailable)
+        if supplierLimit="" {
+            set part.fromSupplier=$select(qty<part.supplierAvailable:qty,1:part.supplierAvailable)
+            set qty=qty-part.fromSupplier
+        }
         if part.fromSupplier { set inbound(sku)=inbound(sku)-part.fromSupplier }
-        set part.fromTransfer=qty-part.fromSupplier
+        set part.fromTransfer=qty
         if part.fromTransfer {
             if network { set part.transfers=##class(BasketRescue.AllocationNetwork).Draw(sku,part.fromTransfer,deadline,.networkState) }
             else { set donor(sku)=donor(sku)-part.fromTransfer }
@@ -181,7 +191,6 @@ ClassMethod Allocate(order As %DynamicObject, recipe As %DynamicObject, deadline
 }
 
 /// Serialize receipt creation on the event and scenario; both indexes and the saved result commit together.
-/// 依次锁住事件和场景，在同一事务中写入回执及唯一索引，避免并发重放产生两条结果。
 ClassMethod Replay(spec As %DynamicObject) As %DynamicObject
 {
     do ##class(BasketRescue.AllocationSchema).Validate(spec)
@@ -204,7 +213,6 @@ ClassMethod Replay(spec As %DynamicObject) As %DynamicObject
 }
 
 /// Return the original result on retries. A later event revises only the ETA on the same scenario.
-/// 相同事件和输入重放时返回原结果；新版本须承接上一次预计到货时间，且只能修改此次延迟信息。
 ClassMethod Record(spec As %DynamicObject, canonical As %String) As %DynamicObject [ Private ]
 {
     set event=spec.event,record=##class(BasketRescue.AllocationEvent).EventIdxOpen(event.eventId,0)

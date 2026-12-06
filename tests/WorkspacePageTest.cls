@@ -1,7 +1,7 @@
-/// 在事务中生成大样本并验证稳定游标、旧凭据、按需试算和投影大小。
+/// Build a large transactional fixture to verify stable cursors, historical evidence, on-demand projections and response size.
 Class BasketRescue.WorkspacePageTest Extends %RegisteredObject
 {
-/// 只在验收实例运行，最终回滚所有合成凭据。
+/// Run against an acceptance instance and roll back all synthetic records afterward.
 ClassMethod Run()
 {
     tstart
@@ -40,7 +40,7 @@ ClassMethod Run()
                 if detail.risks.%Get(0).scenarios.%Size()'=3 { throw ##class(%Exception.General).%New("Order comparison missing") }
             }
         }
-        // 构造三页真实销售单与原生缺料 Issue，同一订单额外开一个 Issue 检查去重。
+        // Create three pages of sales orders and native shortage Issues. Add a second Issue to one order to test deduplication.
         set baseCount=risks.openOrders
         set sample=##class(%DynamicObject).%FromJSONFile(##class(BasketRescue.Assets).DataFile("order.json"))
         for i=1:1:56 {

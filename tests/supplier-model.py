@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""从固定官方 CSV 独立计算采购齐套率，可对源码或最终安装包执行。"""
+"""Recompute order fill rates from the pinned upstream CSV files for source and IPM installs."""
 import csv
 from collections import Counter, defaultdict
 from decimal import Decimal
@@ -14,7 +14,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def verify(read):
-    """按采购行汇总要求日前和快照日前的实收量，对照六家供应商的订单级结果。"""
+    """Aggregate receipts by purchase line and cutoff, then compare order outcomes for all six suppliers."""
     path = "data/crunchco/"
     manifest = json.loads(read(path + "supplier-sources.json"))
     data = {}

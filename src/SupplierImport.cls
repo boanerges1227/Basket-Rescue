@@ -1,8 +1,8 @@
-/// 使用 IRIS 内置 Python 的标准 CSV 解析器和原生 SQL 将四份已校验 SHA-256 的文件导入 SCO。
+/// Load four SHA-256-verified files into SCO using the embedded Python CSV parser and native SQL.
 Class BasketRescue.SupplierImport Extends %RegisteredObject
 {
 
-/// 校验 SHA-256、表头、源主键和行数。安装包包含原始字节；缺少文件时从固定官方提交下载。
+/// Validate checksums, headers, source keys and counts. Use the bundled source bytes or fetch the pinned official revision.
 ClassMethod LoadNative(manifestPath As %String) [ Language = python ]
 {
     from pathlib import Path
@@ -46,7 +46,7 @@ ClassMethod LoadNative(manifestPath As %String) [ Language = python ]
         raise ValueError(f"Building supplier facts: {exc!r}") from exc
 }
 
-/// 按原生唯一编号幂等保存，逐字段读回并比较四张 SCO 表。现有同编号单据发生差异即回滚。
+/// Upsert by native unique key, then read and verify all fields in the four tables. Roll back on conflicting existing records.
 ClassMethod ImportTable(entry As %SYS.Python, records As %SYS.Python) As %SYS.Python [ Language = python ]
 {
     import iris
@@ -62,7 +62,7 @@ ClassMethod ImportTable(entry As %SYS.Python, records As %SYS.Python) As %SYS.Py
     inserts = {}
 
     def normalize(key, value):
-        # 原生时间戳的补零和数字格式不影响业务值；缺省字段对应 SQL NULL。
+        # Normalize timestamp padding and numeric formatting for business-value comparisons. Missing fields correspond to SQL NULL.
         if value is None or value == "":
             return ""
         if key in dates:
@@ -73,14 +73,14 @@ ClassMethod ImportTable(entry As %SYS.Python, records As %SYS.Python) As %SYS.Py
         return str(value)
 
     def read_batch(ids):
-        # 只选取固定清单内的主键，避免其他采购或运输凭据进入历史快照。
+        # Read only pinned source keys so unrelated purchases and shipments cannot enter the snapshot.
         marks = ",".join("?" for _ in ids)
         result = iris.sql.exec("SELECT " + fields + " FROM " + table + " WHERE uid IN (" + marks + ")", *ids)
         return {row[0]: dict(zip(source, (normalize(k, v) for k, v in zip(source, row)))) for row in result}
 
     verified = {}
     keys = list(records)
-    # 首行先完成真实写入和读回；相同流程随后分批校验整表。
+    # Write and read back the first row before validating the complete table in batches.
     batches = [keys[:1]] + [keys[i:i+90] for i in range(1, len(keys), 90)]
     for ids in batches:
         previous = read_batch(ids)
@@ -90,7 +90,7 @@ ClassMethod ImportTable(entry As %SYS.Python, records As %SYS.Python) As %SYS.Py
             wanted = {key: normalize(key, records[uid][key]) for key in source}
             expected[uid] = wanted
             if uid not in previous:
-                # 空日期留给原生 SQL 默认 NULL，避免驱动将空值传给时间戳转换器。
+                # Omit empty dates so SQL supplies NULL without passing an empty timestamp to the driver.
                 included = tuple(i for i,k in enumerate(source) if wanted[k] != "")
                 if included not in inserts:
                     names = ",".join(columns[i] for i in included)
@@ -109,7 +109,7 @@ ClassMethod ImportTable(entry As %SYS.Python, records As %SYS.Python) As %SYS.Py
     return verified
 }
 
-/// 从已核对的原生数据构造每张采购单的快照。收货凭据通过采购行与运输头双向关联。
+/// Build one snapshot per purchase order from verified native data. Link receipts to both the purchase line and shipment header.
 ClassMethod BuildFacts(orders As %SYS.Python, lines As %SYS.Python, ships As %SYS.Python, receipts As %SYS.Python) [ Language = python ]
 {
     from collections import defaultdict
@@ -166,7 +166,7 @@ ClassMethod BuildFacts(orders As %SYS.Python, lines As %SYS.Python, ships As %SY
                                  "outstanding": max(0, needed-received), "receipts": evidence})
         if not all_full:
             completed = ""
-        # 未来要求日单独列示；整单齐套日取各采购行首次足量收货日中的最晚一天。
+        # Separate orders due in the future. A whole order is complete on the latest date any line first reached its required quantity.
         if requested > cutoff:
             status = "future"
         elif not all_full:

@@ -5,7 +5,6 @@ Class BasketRescue.CrunchCoLots Extends %RegisteredObject
 Parameter SnapshotDate = "2026-12-11";
 
 /// Import the pinned six-column CSV atomically and preserve subsequent changes to stock and reservations on replay.
-/// 在同一事务中校验并导入 120 条批次记录；重放时核对批次属性，保留已发生的库存和预留变化。
 ClassMethod ImportFile(path As %String = "") As %Integer
 {
     set officialPath=##class(BasketRescue.Assets).DataFile("crunchco/productInventory.csv")
@@ -22,7 +21,6 @@ ClassMethod ImportFile(path As %String = "") As %Integer
     try {
         tstart
         // Replace membership atomically only when importing the bundled snapshot.
-        // 仅在导入随包官方文件时重建批次名单，任何一行失败则与库存一起回滚。
         if path=officialPath {
             &sql(DELETE FROM BasketRescue.OfficialLot)
             if SQLCODE<0 { throw ##class(%Exception.SQL).CreateFromSQLCODE(SQLCODE,%msg) }
@@ -68,7 +66,6 @@ ClassMethod ImportFile(path As %String = "") As %Integer
 }
 
 /// Return free units and the first blocking reason for one native SCO inventory row.
-/// 计算同单位可用数量；先判断日期，再判断库存与预留，对外查询与订单分配共用。
 ClassMethod Eligibility(expiry As %String, asOf As %String, quantity As %Numeric, reserved As %Numeric, unit As %String, reservedUnit As %String, Output available As %Numeric) As %String
 {
     set available=0,stockReason=""
@@ -84,7 +81,6 @@ ClassMethod Eligibility(expiry As %String, asOf As %String, quantity As %Numeric
         set available=quantity-(+reserved)
     }
     // Compare calendar days. Day 21 ends at midnight, independent of the source timestamp.
-    // 按日计算发货期限，基准日到第 21 天全天均不足三周，第 22 天零时起才可发货。
     set expiresOn=$piece(expiry," ",1)
     if (expiresOn'?4N1"-"2N1"-"2N)||(asOf'?4N1"-"2N1"-"2N) { quit "invalid-date" }
     set expiryDay=$zdateh(expiresOn,3,,,,,,,-1),pickDay=$zdateh(asOf,3,,,,,,,-1)
@@ -94,7 +90,7 @@ ClassMethod Eligibility(expiry As %String, asOf As %String, quantity As %Numeric
     quit stockReason
 }
 
-/// Expose the picker decision in native BI listings / 让原生看板明细与拣货查询使用同一个排除原因。
+/// Expose the picker's exclusion reason in native BI listings.
 ClassMethod ShippingReason(expiry As %String, quantity As %Numeric, reserved As %Numeric, unit As %String, reservedUnit As %String) As %String [ SqlProc ]
 {
     set reason=..Eligibility(expiry,..#SnapshotDate,quantity,reserved,unit,reservedUnit,.available)
@@ -102,7 +98,6 @@ ClassMethod ShippingReason(expiry As %String, quantity As %Numeric, reserved As 
 }
 
 /// Find the earliest lot with free units after the inclusive 21-day shipping horizon.
-/// 排除截至基准日加 21 天（含当天）过期的库存；从第 22 天零时起，按到期时间选择仍有可用数量的首个批次。
 ClassMethod Lookup(item As %String, asOf As %String = {..#SnapshotDate}, Output code As %Integer) As %DynamicObject
 {
     set code=400
@@ -119,7 +114,6 @@ ClassMethod Lookup(item As %String, asOf As %String = {..#SnapshotDate}, Output 
     set catalog=##class(%DynamicObject).%FromJSONFile(##class(BasketRescue.Assets).DataFile("crunchco/catalog.json"))
     set payload.catalog=catalog.parts,payload.skipped=[]
     // Preserve the native timestamp and stable tie order. Only rejected rows enter the explanation list.
-    // 保留完整到期时间和固定的并列顺序；可用批次仅取首个，其他合格批次不列为跳过。
     &sql(DECLARE itemLots CURSOR FOR
         SELECT COALESCE(lotNumber,uid),expirationDate,siteLocationId,quantity,quantityReserved,quantityUom,quantityReservedUom
         FROM SC_Data.ProductInventory WHERE productId=:item
@@ -146,7 +140,6 @@ ClassMethod Lookup(item As %String, asOf As %String = {..#SnapshotDate}, Output 
 }
 
 /// Return a JSON result or a distinct client or server error for the local read-only route.
-/// 读取批次查询参数并返回 JSON；输入无效返回 400，读取 SCO 数据异常返回 500。
 ClassMethod Serve() As %Status
 {
     set %response.ContentType="application/json"

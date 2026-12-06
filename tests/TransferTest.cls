@@ -8,7 +8,7 @@ ClassMethod Run()
     try {
         set suffix=$job, inventory="BR-TEST-INV-"_suffix
         set spec=##class(BasketRescue.Transfer).Config()
-        set sample=##class(%DynamicObject).%FromJSONFile("/basket/data/order.json")
+        set sample=##class(%DynamicObject).%FromJSONFile(##class(BasketRescue.Assets).DataFile("order.json"))
         set sample.orderId="BR-TEST-TRANSFER-"_suffix, spec.orderId=sample.orderId
         set sample.warehouse="BR-TEST-A-"_suffix,spec.toWarehouse=sample.warehouse
         set sc=##class(BasketRescue.Import).Load(sample)

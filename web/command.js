@@ -4,12 +4,12 @@
   const esc = value => String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'}[ch]));
   const id = encodeURIComponent;
   const finite = value => value !== null && value !== '' && Number.isFinite(Number(value));
-  // 原生标识和责任人按业务记录原样展示，即使名称恰好与界面术语相同。
+  // Preserve native identifiers and operator names even when they match an interface label.
   const literal = value => '<bdi translate="no">' + esc(value) + '</bdi>';
   const seenShipments = new Map();
   const two = value => String(value).padStart(2, '0');
 
-  // 用场景日期及相对分钟显示时间，避免宿主机日期或当地时区改变演练。
+  // Compute times from the scenario clock and relative minutes independently of the host time zone.
   function clockAt(clock, minute) {
     const start = /\s(\d{2}):(\d{2})/.exec(clock || '');
     if (!start || !finite(minute)) return '—';
@@ -19,7 +19,7 @@
     return two(Math.floor(within / 60)) + ':' + two(within % 60) + (days ? ' (' + (days > 0 ? '+' : '') + days + 'd)' : '');
   }
 
-  // 通过 URL 保存选中订单、服务端队列筛选及页码，可直接刷新或向同事分享。
+  // Persist the selected order, server filter and page cursor in a shareable URL.
   function orderURL(order, filter, after) {
     const params = new URLSearchParams();
     if (filter && filter !== 'all') params.set('filter', filter);
@@ -27,13 +27,13 @@
     return '#/command' + (order ? '/' + id(order) : '') + (params.size ? '?' + params : '');
   }
 
-  // 用相同的数据格式呈现首页和试算结果，保留零值。
+  // Use the same metrics on the dashboard and simulation and preserve zero values.
   function metric(label, value, unit = '') {
     return '<div class="rc-count"><span>' + esc(label) + '</span><strong>' + esc(value) +
       (unit ? ' <small>' + esc(unit) + '</small>' : '') + '</strong></div>';
   }
 
-  // 每张订单只占一个队列位置。时间和负责人直接来自对应的场景或履约记录。
+  // Show one queue entry per order with the clock and owner from its scenario or fulfillment record.
   function queuePanel(model, order, filter, after) {
     const filters = [['all', 'All'], ['open','Open risk'], ['unassigned','Unassigned'], ['exceptions','Exceptions']];
     const rows = model.queue || [];
@@ -56,7 +56,7 @@
       (pager ? '<div class="rc-pages">' + pager + '</div>' : '') + '</aside>';
   }
 
-  // 事实和边界批次取自同一个装箱日。显示真实扣料后的剩余量并保留原始批次查询入口。
+  // Use one packing date for eligible and boundary lots and link remaining quantities to the original lot search.
   function evidencePanel(shelf, risk, receipt) {
     let body = '';
     if (shelf) {
@@ -83,7 +83,7 @@
     return '<aside class="rc-panel rc-evidence"><div class="rc-panel-title"><h2>Evidence</h2></div>' + (body || '<p class="rc-muted">No linked evidence.</p>') + '</aside>';
   }
 
-  // 复用原生试算的及时供应、可调件数与整单约束，拖动只改变预计到达分钟。
+  // Use the native supply, transfer and whole-order constraints while varying just the simulated arrival minute.
   function simulate(data, route, wait, arrival) {
     const {risk, model} = data;
     const by = Number(route.latestAssemblyMinutes);
@@ -103,7 +103,7 @@
       arrival, finish:arrival + Number(model.assemblyMinutes), slack:by - arrival};
   }
 
-  // 时间图按同一比例绘制运输、装配与截单，虚线是方案，圆点为计划的关键时刻。
+  // Draw transit, assembly and carrier cutoff on a common time scale with markers for planned milestones.
   function chart(data, route, result, wait, limit) {
     const {model, clock} = data;
     const x = minute => 74 + 566 * Math.max(0, Math.min(limit, minute)) / limit;
@@ -127,7 +127,7 @@
       '</text></svg>';
   }
 
-  // 显示实际 SCO 过账时间，并将计划到站时刻和真实发运凭据分开呈现。
+  // Display SCO posting timestamps separately from planned arrivals.
   function postedTimeline(receipt, clock, justShipped) {
     if (!receipt) return '';
     const events = [['Reserved',receipt.recordedUTC],['Transfer shipped',receipt.shippedUTC],['Signed at destination',receipt.receivedUTC],
@@ -141,7 +141,7 @@
         ' baskets · dispatch ' + esc(clockAt(clock,receipt.dispatchMinute)) + ' / cutoff ' + esc(clockAt(clock,receipt.cutoffAtDispatch)) + '</p>' : '') + '</section>';
   }
 
-  // 路线按钮切换基准试算，原生 range 同时支持拖动和方向键，保持键盘焦点。
+  // Switch the baseline by route and use a native range control for both keyboard and pointer interaction.
   function mountSimulator(target, data) {
     const {risk,model,clock} = data;
     const routes = risk?.scenarios || [];
@@ -170,7 +170,7 @@
       '<input type="range" min="0" max="' + maxArrival + '" step="1" aria-label="Simulated arrival time"></label>' +
       '<div class="rc-score" aria-live="polite"></div><div class="rc-sim-metrics"></div></div>';
     const slider = target.querySelector('input');
-    // 同一输入值同时驱动图、预计结果和费用。未达到齐套数量时仍标注缺口。
+    // Update the chart, outcome and cost from one arrival value, including any unfilled quantity.
     function update() {
       const route = selected.route;
       const result = simulate(data,route,selected.wait,arrival);
@@ -200,7 +200,7 @@
     update();
   }
 
-  // 指引与真实履约阶段一一对应，已发运订单继续客户签收，已结案订单回看证据。
+  // Route shipped orders to customer receipt and completed orders to their recorded evidence.
   function nextAction(order, current, receipt) {
     const stage = current?.stage;
     let message, control;
@@ -220,7 +220,7 @@
     return '<div class="rc-next"><div><strong>Next action</strong><p>' + esc(message) + '</p></div>' + control + '</div>';
   }
 
-  // 统一入口接收服务端投影及已授权的操作员上下文，生成只读试算并挂载单据处置。
+  // Render the read-only simulation and lifecycle controls using the supplied projection and operator context.
   window.renderCommand = function renderCommand(root, model, orderKey) {
     const order = orderKey || model.selectedOrder || model.queue?.[0]?.orderId || '';
     const search = new URLSearchParams(location.hash.split('?')[1] || '');
@@ -233,11 +233,11 @@
     const clock = risk?.clock || receipt?.clock || current?.clock || model.clock;
     const data = {risk,model,clock,receipt};
     const valid = Boolean(risk || receipt || current);
-    // 同一页面会话里从未发货变成已发货时高亮一次，重访旧凭据时保持静态。
+    // Animate a shipment only on transition within this session, keeping historical receipts static on revisit.
     const justShipped = seenShipments.has(order) && !seenShipments.get(order) && Boolean(receipt?.shippedUTC);
     if (valid) seenShipments.set(order, Boolean(receipt?.shippedUTC));
     root.innerHTML = '<div class="rc-console"><div class="rc-heading"><div><h1>Rescue command</h1><p>Order decisions and dispatch deadlines</p></div>' +
-      '<div class="rc-tools"><a href="#/forecast">Purchase risk forecast <span aria-hidden="true">↗</span></a><button type="button" data-refresh>↻ Refresh</button></div></div>' +
+      '<div class="rc-tools"><a href="#/rescue">Multi-order rescue</a><a href="#/forecast">Purchase risk forecast <span aria-hidden="true">↗</span></a><button type="button" data-refresh>↻ Refresh</button></div></div>' +
       '<div class="rc-summary">' + metric('Open shortage orders',model.openOrders ?? '—') +
       metric('Shipped by cutoff',model.savedOrders ?? '—') + metric('Customer signed on time',model.customerOnTime ?? '—') +
       metric('Delivery exceptions',model.exceptionOrders ?? '—') + '</div><div class="rc-board">' + queuePanel(model,order,filter,after) + (valid ?

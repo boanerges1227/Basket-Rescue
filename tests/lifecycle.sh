@@ -1,5 +1,5 @@
 #!/bin/sh
-# 在当前独立 SCO 命名空间回滚全部测试订单与演示库存。
+# Run rollback-based order and inventory checks in the selected SCO namespace.
 set -eu
 cd "$(dirname "$0")/.."
 service=$(docker compose ps -q sco)

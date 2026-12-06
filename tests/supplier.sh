@@ -1,5 +1,5 @@
 #!/bin/sh
-# 在当前源码或 IPM 演示实例上复验原生采购数据、Cube、KPI 和幂等重放。
+# Verify native procurement data, cube results, KPIs and replay in a source or IPM installation.
 set -eu
 cd "$(dirname "$0")/.."
 service=$(docker compose ps -q sco)

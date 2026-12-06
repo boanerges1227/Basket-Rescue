@@ -76,7 +76,6 @@ Method Receipt(status As %String) As %DynamicObject
 }
 
 /// Keep the published v1 list slots stable across upgrades. Append new values at the end.
-/// 固定已发布 1.0.0 的存储槽位，新增字段只追加在尾部。
 Storage Default
 {
 <Data name="ReservationDefaultData">

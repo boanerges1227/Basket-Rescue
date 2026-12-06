@@ -1,5 +1,5 @@
 #!/bin/sh
-# Run after source or IPM sample initialization / 在同一 Compose 项目的样例初始化后验证原生 MDX。
+# Verify native MDX after initializing the source or IPM sample in the same Compose project.
 set -eu
 cd "$(dirname "$0")/.."
 service=$(docker compose ps -q sco)

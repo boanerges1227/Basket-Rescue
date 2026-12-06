@@ -1,8 +1,8 @@
-/// 值班操作员导入真实仪表的逐小时库位读数；回放与实时证据独立保存。
+/// Import hourly instrument readings for a bay and keep replay evidence separate from live readings.
 Class BasketRescue.HumidityBay Extends %RegisteredObject
 {
 
-/// 为指定库位登记阈值、校准依据与操作人。修改只会影响之后的库内读数。
+/// Register a bay's threshold, calibration evidence and operator for subsequent indoor readings.
 ClassMethod Configure(bay As %String, openRH As %Numeric, closeRH As %Numeric, actor As %String, reason As %String, mode As %String = "live")
 {
     do ..Validate(bay,mode)
@@ -20,7 +20,7 @@ ClassMethod Configure(bay As %String, openRH As %Numeric, closeRH As %Numeric, a
     lock -^BasketRescueHumidityLock(site)
 }
 
-/// 按仪表报告的 UTC 小时写入；拒绝倒序、重复小时冲突与未来的实时读数。
+/// Store readings by their reported UTC hour. Reject conflicting duplicates, out-of-order readings and future live hours.
 ClassMethod Record(bay As %String, observed As %Integer, rh As %Numeric, instrument As %String, mode As %String = "live")
 {
     do ..Validate(bay,mode)
@@ -50,13 +50,13 @@ ClassMethod Record(bay As %String, observed As %Integer, rh As %Numeric, instrum
     lock -^BasketRescueHumidityLock(site)
 }
 
-/// 限制库位长度和通道名称，避免错误的空键或测试数据混入实时读数。
+/// Validate the bay identifier and channel before storing a reading.
 ClassMethod Validate(bay As %String, mode As %String) [ Private ]
 {
     if (bay="")!($length(bay)>60)!((mode'="live")&&(mode'="replay")) { throw ##class(%Exception.General).%New("Invalid bay or weather mode") }
 }
 
-/// 返回指定库位最近有效的读数和对应的校准规则。
+/// Return the latest valid bay reading with its calibration rule.
 ClassMethod State(site As %String, mode As %String, bay As %String) As %DynamicObject [ Private ]
 {
     if $data(^BasketRescueHumidity(site,mode,"bay",bay)) { quit ##class(%DynamicObject).%FromJSON(^BasketRescueHumidity(site,mode,"bay",bay)) }
@@ -64,7 +64,7 @@ ClassMethod State(site As %String, mode As %String, bay As %String) As %DynamicO
     quit s
 }
 
-/// 仅同仓同一 UTC 小时的室内外数据可比较；差值为库内减室外的百分点数。
+/// Compare indoor and outdoor readings for the same warehouse and UTC hour. Return indoor minus outdoor in percentage points.
 ClassMethod Report(site As %String, mode As %String) As %DynamicArray
 {
     set result=[],bay="",now=##class(BasketRescue.Humidity).Now()

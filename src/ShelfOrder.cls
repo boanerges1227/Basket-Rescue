@@ -1,5 +1,4 @@
 /// Immutable source snapshot and frozen packing date for one lot-controlled rescue order.
-/// 保存批次履约订单的来源快照和固定装箱日期。
 Class BasketRescue.ShelfOrder Extends %Persistent
 {
 Property OrderKey As %String(MAXLEN=60) [ Required ];
@@ -13,7 +12,6 @@ Property RequiredUnits As %Integer;
 Index OrderIdx On OrderKey [ Unique ];
 
 /// Install the scenario only once; the order, opening balances and source provenance commit together.
-/// 只执行一次初始化，原始快照、分仓库存和订单在同一事务内提交。
 ClassMethod Seed(spec As %DynamicObject = "", source As %String = "")
 {
     if '$isobject(spec) { set spec=##class(BasketRescue.Transfer).ForOrder("BR-LOT-001",.source) }
@@ -33,7 +31,6 @@ ClassMethod Seed(spec As %DynamicObject = "", source As %String = "")
 }
 
 /// Copy only PART004 from the pinned CSV, preserving its original IDs, quantities and timestamps.
-/// 从固定版本 CSV 提取 PART004，保留来源编号、原数量和到期时间，库存扣用仅写入副本。
 ClassMethod CreateScenario(spec As %DynamicObject, source As %String) [ Private ]
 {
     set key=spec.orderId,date=spec.packingDate,wh=spec.toWarehouse,sku=spec.component
@@ -68,7 +65,6 @@ ClassMethod CreateScenario(spec As %DynamicObject, source As %String) [ Private 
 }
 
 /// Create a separate native inventory row for the original lot or the synthetic donor lot.
-/// 为来源批次和合成调入批次建立各自独立的原生库存行。
 ClassMethod CreateStock(uid As %String, lot As %String, wh As %String, sku As %String, qty As %Integer, expiry As %String) [ Private ]
 {
     if ##class(SC.Data.ProductInventory).uidIndexExists(uid) { throw ##class(%Exception.General).%New("Stock ID already in use: "_uid) }
@@ -78,7 +74,6 @@ ClassMethod CreateStock(uid As %String, lot As %String, wh As %String, sku As %S
 }
 
 /// Read physical and eligible balances at the order's immutable packing date, including units already assembled.
-/// 使用订单冻结日期计算账面、可发、排除量和未满足需求，已装配数量计入履约。
 ClassMethod Project(order As %String = "BR-LOT-001") As %DynamicObject
 {
     set anchor=..OrderIdxOpen(order,0)
@@ -110,7 +105,6 @@ ClassMethod Project(order As %String = "BR-LOT-001") As %DynamicObject
 }
 
 /// Project the single-recipe lot order into the same decision input as other rescue orders.
-/// 将批次订单的实时有效库存转换为既有策略引擎使用的缺口格式。
 ClassMethod Inspect(order As %String, Output stamp As %String) As %DynamicObject
 {
     set state=..Project(order),report={},report.orderId=order,report.basketsOrdered=state.required,report.shortages=[]
@@ -124,7 +118,6 @@ ClassMethod Inspect(order As %String, Output stamp As %String) As %DynamicObject
 }
 
 /// Debit eligible, unreserved batches by expiry and stable lot ID; persist the journal with the shipment receipt.
-/// 按到期时间和批次编号扣减有效未预留库存，在同一事务保存批次明细。
 ClassMethod Consume(r As BasketRescue.Reservation, needed As %Integer, Output remaining As %Integer) As %String
 {
     set state=..Project(r.OrderKey),left=needed,journal=[],wh=state.warehouse,sku=state.sku
@@ -136,7 +129,6 @@ ClassMethod Consume(r As BasketRescue.Reservation, needed As %Integer, Output re
         set use=$select(lot.available<left:lot.available,1:left),uid=lot.inventoryUid,id=lot.lotId,expiry=lot.expiresAt
         set balance=lot.onHand,reserved=lot.reserved
         // Guard every row against concurrent quantity, expiry, reservation, and lot identity changes.
-        // 每次扣减均复核批次身份、到期时间、数量及预留，任一变动触发整单回滚。
         &sql(UPDATE SC_Data.ProductInventory SET quantity=quantity-:use WHERE uid=:uid AND productId=:sku AND siteLocationId=:wh
              AND lotNumber=:id AND expirationDate=:expiry AND quantity=:balance AND COALESCE(quantityReserved,0)=:reserved
              AND quantityUom='Each' AND (COALESCE(quantityReserved,0)=0 OR quantityReservedUom IS NULL OR quantityReservedUom='Each')

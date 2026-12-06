@@ -1,10 +1,10 @@
-/// Harrisburg 仓库室外相对湿度、SCO 原生 Issue 和值班记录。
+/// Track outdoor relative humidity, native SCO Issues and shift records for the Harrisburg warehouse.
 Class BasketRescue.Humidity Extends %RegisteredObject
 {
 
 Parameter Site = "LOC-WARE-001";
 
-/// 初始化官方地点以及无适配器业务服务；已有官方记录保持原样。
+/// Initialize the official location and adapterless business service while preserving existing location records.
 ClassMethod Install()
 {
     set site=..#Site
@@ -26,7 +26,7 @@ ClassMethod Install()
     $$$ThrowOnError(sc)
 }
 
-/// 使用 SCO 自带的生产配置 API，只安装本项目的业务主机。
+/// Install the application's business hosts using the SCO production configuration API.
 ClassMethod AddHost(production As %String, name As %String, class As %String, pool As %Integer) [ Private ]
 {
     set item=##class(Ens.Config.Production).OpenItemByConfigName(production_"||"_name,.status)
@@ -38,7 +38,7 @@ ClassMethod AddHost(production As %String, name As %String, class As %String, po
     $$$ThrowOnError(sc)
 }
 
-/// 初始化到 81% 的第一次确认告警；重复安装不得覆写后续值班和恢复记录。
+/// Seed the first confirmed 81 percent alert once and preserve subsequent shift and recovery records.
 ClassMethod Seed()
 {
     do ..Install()
@@ -59,7 +59,7 @@ ClassMethod Seed()
     }
 }
 
-/// 通过正在运行的 SCO Data Integration 生产业务服务发起一次真实 HTTP 请求。
+/// Issue an HTTP request through the running SCO Data Integration business service.
 ClassMethod Poll(step As %String = "live") As %DynamicObject
 {
     set sc=##class(Ens.Director).CreateBusinessService("Basket Rescue Weather",.service)
@@ -70,21 +70,21 @@ ClassMethod Poll(step As %String = "live") As %DynamicObject
     quit result
 }
 
-/// 转换 UTC 时间，避免运行主机时区影响小时去重和确认延迟的计算。
+/// Normalize timestamps to UTC for hourly deduplication and confirmation-lag calculations across host time zones.
 ClassMethod Now() As %Integer
 {
     set ts=$ztimestamp
     quit (($piece(ts,",",1)-47117)*86400)+($piece(ts,",",2)\1)
 }
 
-/// 以 ISO 8601 UTC 展示有效时刻，缺失时刻保留为空。
+/// Display known timestamps as ISO 8601 UTC and leave missing times blank.
 ClassMethod UTC(epoch As %Integer) As %String
 {
     if epoch="" { quit "" }
     quit $translate($zdatetime((47117+(epoch\86400))_","_(epoch#86400),3,1)," ","T")_"Z"
 }
 
-/// 网络延迟在加锁前发生；随后同一仓库的状态、值班记录与 KPI 更新串行处理。
+/// Perform network I/O before taking the warehouse lock, then serialize state, shift and KPI updates.
 ClassMethod Fetch(step As %String) As %DynamicObject
 {
     set site=..#Site,mode=$select(step="live":"live",1:"replay")
@@ -115,7 +115,7 @@ ClassMethod Fetch(step As %String) As %DynamicObject
     quit result
 }
 
-/// 拒绝格式错误、缺失、过期、倒序及同小时冲突读数，回放用场景时钟，实时用服务器时间。
+/// Validate reading format, freshness, chronology and duplicate hours using the scenario clock for replay or server time for live data.
 ClassMethod Check(sample As %DynamicObject, state As %DynamicObject, mode As %String, now As %Integer) As %String [ Private ]
 {
     if (sample.warehouse'=..#Site)!(sample.mode'=mode)!(sample.source="") { quit "invalid" }
@@ -132,7 +132,7 @@ ClassMethod Check(sample As %DynamicObject, state As %DynamicObject, mode As %St
     quit "current"
 }
 
-/// 每个小时只接受一次；缺少中间小时则重置连续次数，活动事件仍保持打开。
+/// Accept an hour once. A gap resets the consecutive-hour count and leaves an active incident open.
 ClassMethod Apply(site As %String, mode As %String, sample As %DynamicObject, state As %DynamicObject, now As %Integer, step As %String) [ Private ]
 {
     if sample.observed=state.lastEpoch { set ^BasketRescueHumidity(site,mode,"state")=state.%ToJSON() quit }
@@ -167,7 +167,7 @@ ClassMethod Apply(site As %String, mode As %String, sample As %DynamicObject, st
     } catch err { if $tlevel>depth { trollback 1 } throw err }
 }
 
-/// 先提交事实再建 cube，使 DeepSee 构建进程可见；失败时保留 dirty 标记，下一次接收优先补偿。
+/// Commit facts before building the cube so DeepSee can read them. Leave failed builds dirty for the next intake to retry.
 ClassMethod Sync(site As %String, mode As %String) [ Private ]
 {
     set spec=##class(%DynamicObject).%FromJSONFile(##class(BasketRescue.Assets).DataFile("humidity-kpi.json"))
@@ -186,7 +186,7 @@ ClassMethod Sync(site As %String, mode As %String) [ Private ]
     set state=..State(site,mode),rows=..OpenIssues(spec.name,site)
     if rows.%SQLCODE<0 { throw ##class(%Exception.SQL).CreateFromSQLCODE(rows.%SQLCODE,rows.%Message) }
     set found=rows.%Next()
-    // SCO 1.7.3 会将旧的已关闭 Issue 计入 existing。仅在 KPI 仍匹配且无打开记录时登记复发事件。
+    // SCO 1.7.3 counts closed Issues as existing. Register a recurrence when the KPI still matches and there is no active Issue.
     if state.active&&('found)&&(total=1)&&(existing>0) {
         set body={},body.uid="BR-HUM-"_mode_"-"_state.startEpoch,body.status="open",body.severity=spec.defaultIssueSeverity
         set body.impactedObjectId=site,body.impactedObjectType="Location",body.triggerObjectId=spec.name,body.triggerType="KPI"
@@ -205,7 +205,7 @@ ClassMethod Sync(site As %String, mode As %String) [ Private ]
     kill ^BasketRescueHumidity(site,mode,"dirty")
 }
 
-/// 原生 Data API 在生产作业中同样需要 REST 响应对象以传递创建状态。
+/// The native Data API also needs a REST response object in a production job to communicate creation status.
 ClassMethod CreateOccurrence(body As %DynamicObject) [ Private ]
 {
     new %request,%response
@@ -214,7 +214,7 @@ ClassMethod CreateOccurrence(body As %DynamicObject) [ Private ]
     if +%response.Status>=400 { throw ##class(%Exception.General).%New("Native issue creation failed: "_%response.Status) }
 }
 
-/// 只匹配当前 KPI 与当前地点，由原生 Issue 表判断是否仍存在活跃记录。
+/// Look up active native Issues by the current KPI and location.
 ClassMethod OpenIssues(kpi As %String, site As %String) As %SQL.StatementResult [ Private ]
 {
     set rows=##class(%SQL.Statement).%ExecDirect(,"SELECT uid FROM SC_Data.Issue WHERE triggerType='KPI' AND triggerObjectId=? AND impactedObjectType='Location' AND impactedObjectId=? AND status='open'",kpi,site)
@@ -222,7 +222,7 @@ ClassMethod OpenIssues(kpi As %String, site As %String) As %SQL.StatementResult 
     quit rows
 }
 
-/// 获取默认阈值与可持久化状态；配置以仓库和来源为单位保存。
+/// Read default thresholds and state keyed by warehouse and source.
 ClassMethod State(site As %String, mode As %String) As %DynamicObject [ Private ]
 {
     if $data(^BasketRescueHumidity(site,mode,"state")) { quit ##class(%DynamicObject).%FromJSON(^BasketRescueHumidity(site,mode,"state")) }
@@ -232,13 +232,13 @@ ClassMethod State(site As %String, mode As %String) As %DynamicObject [ Private 
     quit s
 }
 
-/// 每条事件保留独立记录，即使同一仓库和规则后来再次超限也可追溯。
+/// Keep a distinct record for every incident, including repeated threshold crossings at the same warehouse.
 ClassMethod Episode(site As %String, mode As %String, start As %Integer) As %DynamicObject [ Private ]
 {
     quit ##class(%DynamicObject).%FromJSON(^BasketRescueHumidity(site,mode,"episode",start))
 }
 
-/// 把每个值班动作独立入账，记录实际发生时间以及原生 Issue 对应的事件。
+/// Record each shift action with its actual time and the incident linked to its native Issue.
 ClassMethod Log(site As %String, mode As %String, start As %Integer, action As %String, actor As %String, note As %String, now As %Integer) [ Private ]
 {
     set log={},log.action=action,log.actor=actor,log.note=note,log.utc=..UTC(now)
@@ -246,7 +246,7 @@ ClassMethod Log(site As %String, mode As %String, start As %Integer, action As %
     set ^BasketRescueHumidity(site,mode,"log",start,seq)=log.%ToJSON()
 }
 
-/// 值班负责人确认、交接或判定误报；必须携带当前 Issue 身份，不能操作后续同仓告警。
+/// Require the current Issue ID for acknowledgement, handoff or false-alarm actions so a later alert cannot be changed in error.
 ClassMethod Duty(issueId As %String, action As %String, actor As %String, note As %String = "", mode As %String = "replay") As %DynamicObject
 {
     if ((mode'="live")&&(mode'="replay"))!(issueId="")!(actor="")!($length(actor)>80)!($length(note)>320) {
@@ -279,7 +279,7 @@ ClassMethod Duty(issueId As %String, action As %String, actor As %String, note A
     quit result
 }
 
-/// 配置本仓库指定来源的阈值；保留活动事件，只将新读数用于新规则的连续判断。
+/// Configure the warehouse and source threshold. Apply the new rule to subsequent readings while preserving active incidents.
 ClassMethod Configure(openRH As %Numeric, closeRH As %Numeric, mode As %String = "replay")
 {
     if ((mode'="live")&&(mode'="replay"))!(openRH'=+openRH)!(closeRH'=+closeRH)!(closeRH<0)!(openRH>100)!(closeRH>=openRH) {
@@ -298,7 +298,7 @@ ClassMethod Configure(openRH As %Numeric, closeRH As %Numeric, mode As %String =
     lock -^BasketRescueHumidityLock(site)
 }
 
-/// 只读看板投影；室外模型值与回放来源清楚标明，实时源断更时按读取时间标为过期。
+/// Project a read-only dashboard with model and replay provenance. Evaluate stale live readings at query time.
 ClassMethod Report(mode As %String = "replay") As %DynamicObject
 {
     if (mode'="live")&&(mode'="replay") { throw ##class(%Exception.General).%New("Invalid weather mode") }

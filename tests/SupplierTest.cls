@@ -1,8 +1,8 @@
-/// 从 SCO 原生 Cube 和独立的管理查询复核官方六家供应商；重复导入时核对单据数量。
+/// Verify the six official suppliers using the native SCO cube and an independent management query. Count records again after reimport.
 Class BasketRescue.SupplierTest Extends %RegisteredObject
 {
 
-/// 使用固定的官方订单样本验证同日收齐、拆单累计、未到期和供应商隔离。
+/// Use fixed official orders to verify same-day completion, split receipts, future orders and supplier isolation.
 ClassMethod Run(replay As %Boolean = 1)
 {
     if replay { do ##class(BasketRescue.SupplierPerformance).Refresh() }
@@ -17,7 +17,7 @@ ClassMethod Run(replay As %Boolean = 1)
     }
     do ..Cell("OnTime","",1006),..Cell("Due","",1267),..Cell("Late","",229),..Cell("Outstanding","",32),..Cell("Future","",243)
     do ..Cell("OnTimePct","",79.4)
-    // 通过 SCO Business KPI 服务读取已注册定义的结果，校验最终业务接口。
+    // Read the registered Business KPI through SCO to verify the final business-facing result.
     set %request=##class(%CSP.Request).%New(),%response=##class(%CSP.Response).%New()
     set kpi=##class(SC.Core.API.KPI.KpiApiImpl).GetKpiValue("BasketRescueSupplierOnTime")
     set scalar=kpi.values.%Get(0)
@@ -35,7 +35,7 @@ ClassMethod Run(replay As %Boolean = 1)
     write !,"BR_SUPPLIER_OK",!
 }
 
-/// 在回滚事务内变更真实运输 ETA，核对同值去重、改值产生新版本、回滚后原值与历史均保留。
+/// Change a real shipment ETA in a rollback transaction and verify deduplication, versioning and restored history.
 ClassMethod ETA(shipment As %String)
 {
     set before=##class(BasketRescue.ForecastETA).History(shipment)
@@ -62,7 +62,7 @@ ClassMethod ETA(shipment As %String)
     write !,"BR_ETA_OK",!
 }
 
-/// 执行真实 MDX，按供应商切片核对数值，百分比按前端展示精度比较。
+/// Execute MDX by supplier and compare percentages at the precision used in the UI.
 ClassMethod Cell(measure As %String, supplier As %String, expected As %Numeric)
 {
     set sql="SELECT [Measures].["_measure_"] ON 0 FROM BasketRescueSupplier"

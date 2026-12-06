@@ -19,14 +19,14 @@ STATION_CACHE = Path(tempfile.gettempdir()) / "basket-rescue-kmdt.json"
 
 
 def sample(mode, hour, rh, clock):
-    """统一回放与实时数据契约，保留事件时钟以区分历史回放与过期天气。"""
+    """Use the same contract for replay and live weather, including the original observation clock."""
     return dict(warehouse=SITE, mode=mode, observed=hour, clock=clock, rh=rh,
                 source="Synthetic outdoor weather replay" if mode == "replay"
                 else "NOAA/NWS KMDT Harrisburg airport outdoor station")
 
 
 def replay(step):
-    """按步号确定时间和湿度；每六小时一轮，可对重复拉取和后续事件独立验收。"""
+    """Map each step to a deterministic six-hour humidity cycle so retries reproduce the same event."""
     if step in ("missing", "stale"):
         return sample("replay", START, None if step == "missing" else 95,
                       START if step == "missing" else START + 10800)
@@ -38,7 +38,7 @@ def replay(step):
 
 
 def station(payload, now):
-    """选择最近已结束 UTC 小时内最后一份观测，保留原始测量时刻；空值或未通过质控的值按缺测处理。"""
+    """Select the latest quality-controlled observation from the last completed UTC hour. Treat invalid or absent values as missing."""
     observations = []
     boundary = now // 3600 * 3600
     for feature in payload["features"]:
@@ -65,7 +65,7 @@ def station(payload, now):
 
 
 def live(now=None, opener=urlopen, cache=STATION_CACHE):
-    """优先使用操作员刚经 HTTPS 中继的官方观测，否则由容器直连同一端点。"""
+    """Prefer an official observation relayed by the operator over a direct request to the same endpoint."""
     now = int(time.time()) if now is None else now
     if cache.exists() and 0 <= now - int(cache.stat().st_mtime) < 300:
         result = station(json.loads(cache.read_bytes()), now)
@@ -79,7 +79,7 @@ def live(now=None, opener=urlopen, cache=STATION_CACHE):
 
 
 def cache_station(payload):
-    """验证中继数据后原子替换缓存；读取时仍按观测时刻判定新鲜度。"""
+    """Validate the relay and atomically replace the cache. Freshness follows the observation time."""
     station(payload, int(time.time()))
     with tempfile.NamedTemporaryFile(dir=STATION_CACHE.parent, mode="w", delete=False) as handle:
         json.dump(payload, handle)
@@ -88,7 +88,7 @@ def cache_station(payload):
 
 class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
-        """端点只接受白名单路径，保留独立的 HTTP 错误回放供值班验收。"""
+        """Accept only known endpoints and keep a separate HTTP failure replay for testing."""
         if self.path == "/health":
             result, code = {"ready": True}, 200
         elif self.path == "/v1/replay/error":

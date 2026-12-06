@@ -1,8 +1,8 @@
-/// 为演示销售订单关联救单决策、责任人、客户签收与异常；历史调拨和发运仍从 SCO 原凭据读取。
+/// Link rescue decisions, operators, customer receipts and exceptions to demo sales orders using native transfer and shipment records.
 Class BasketRescue.Lifecycle Extends %RegisteredObject
 {
 
-/// 给礼篮样例增加可核对的成品补发库存；重复安装保留已经消耗的余额。
+/// Seed finished-goods stock for replacement shipments and preserve the remaining balance on reinstall.
 ClassMethod Seed()
 {
     set order="BR-LOT-001",r=##class(BasketRescue.ShelfOrder).OrderIdxOpen(order,0)
@@ -10,7 +10,7 @@ ClassMethod Seed()
     do ..SeedReplacement(order,r.Warehouse,40)
 }
 
-/// 补发成品存入独立原生库存行，与原演示的组件账和官方原仓库存分开。
+/// Store replacement goods in a dedicated native inventory row, separate from component balances and official stock.
 ClassMethod SeedReplacement(order As %String, wh As %String, amount As %Integer)
 {
     set uid="BR-SPARE-"_order,line=##class(SC.Data.SalesOrderLine).uidIndexOpen(order_"-1",0)
@@ -27,7 +27,7 @@ ClassMethod SeedReplacement(order As %String, wh As %String, amount As %Integer)
     lock -^BasketRescueLC(order)
 }
 
-/// 仅展示本应用导入且有订单行及物料清单的销售单。
+/// Include application-imported sales orders that have both a sales line and a bill of materials.
 ClassMethod Exists(order As %String) As %Boolean
 {
     if (order="")||($length(order)>60) { quit 0 }
@@ -35,34 +35,34 @@ ClassMethod Exists(order As %String) As %Boolean
     quit (SQLCODE=0)&&##class(SC.Data.SalesOrderLine).uidIndexExists(order_"-1")
 }
 
-/// 供队列快速读取当前责任人。
+/// Read the current owner for the command queue.
 ClassMethod Owner(order As %String) As %String { quit $get(^BasketRescueLC(order,"owner")) }
 
-/// 已投递、待补发、已核销等状态随客户业务操作原子更新。
+/// Update delivery, replacement and write-off states atomically with the customer action.
 ClassMethod QueueStage(order As %String) As %String
 {
     set stage=$get(^BasketRescueLC(order,"stage"))
-    // 认领或交接早于仓库发运时，后续待签收状态应由最新原生发运凭据决定。
+    // If assignment preceded shipment, use the latest native dispatch evidence to determine the awaiting-receipt state.
     quit $select((stage="Open")||(stage="In fulfillment"):"",1:stage)
 }
 
-/// 仅全部实签且最后签收在承诺时间内才计入按时客户签收。
+/// Count on-time customer delivery only when the entire order was signed for by the promise time.
 ClassMethod CustomerOnTime(order As %String) As %Integer { quit +$get(^BasketRescueLC(order,"onTime")) }
 
-/// 服务器注入操作员身份，直接运行原生命令时记录为本地 IRIS 执行。
+/// Use the identity supplied by the server, or identify direct native commands as local IRIS actions.
 ClassMethod Actor() As %String
 {
     set actor=$system.Util.GetEnviron("BR_ACTOR")
     quit $select(actor'="":actor,1:"Local IRIS session")
 }
 
-/// 仅在首次成功过账时保留操作人，重试和历史只读访问都不改写。
+/// Record the operator on the first successful posting and preserve that identity on reads and retries.
 ClassMethod RecordActor(order As %String, action As %String)
 {
     set ^BasketRescueLC(order,"movementActor",action)=..Actor()
 }
 
-/// 根据原仓库凭据合并动作时间、执行人及场景分钟；老单保留未知身份。
+/// Combine action times, operators and scenario minutes from native records. Leave unknown historical actors unspecified.
 ClassMethod WarehouseEvents(r As BasketRescue.Reservation) As %DynamicArray [ Private ]
 {
     set events=[],utc=$lb(r.RecordedUTC,r.ShippedUTC,r.ReceivedUTC,r.AssembledUTC,r.DispatchedUTC)
@@ -78,7 +78,7 @@ ClassMethod WarehouseEvents(r As BasketRescue.Reservation) As %DynamicArray [ Pr
     quit events
 }
 
-/// 从原生系统只读创建时间读取该订单自己的缺料预警，关闭后的 Issue 也保留证据。
+/// Read native creation times for this order's shortage Issues, including closed ones.
 ClassMethod ShortageEvents(order As %String) As %DynamicArray [ Private ]
 {
     set events=[],last="",initial=1
@@ -95,7 +95,7 @@ ClassMethod ShortageEvents(order As %String) As %DynamicArray [ Private ]
     quit events
 }
 
-/// 与预留在同一事务内保存当时能看到的库存、三种备选方案和承诺，老单保持原始可证范围。
+/// Freeze the observed stock, three alternatives and promise in the reservation transaction. Use available evidence for older orders.
 ClassMethod Freeze(order As %String, spec As %DynamicObject, snapshot As %DynamicObject, chosen As %DynamicObject, stock As %DynamicObject, r As BasketRescue.Reservation)
 {
     set d={},d.capturedUTC=r.RecordedUTC,d.clock=spec.clock,d.dueMinute=spec.deliveryDueMinutes,d.scenario="on-time",d.chosen=chosen
@@ -112,7 +112,7 @@ ClassMethod Freeze(order As %String, spec As %DynamicObject, snapshot As %Dynami
     do ..RecordActor(order,"confirm")
 }
 
-/// 按发运行读取独立的客户回执；每张发运行最多完成一次实际交付尝试。
+/// Read customer receipts by shipment line, with at most one completed delivery attempt per line.
 ClassMethod Line(order As %String, lineId As %String) As %DynamicObject
 {
     set line=##class(SC.Data.SalesShipmentLine).uidIndexOpen(lineId,0)
@@ -122,10 +122,10 @@ ClassMethod Line(order As %String, lineId As %String) As %DynamicObject
     quit out
 }
 
-/// 根据原发运、补发和客户实签数量对账；历史已发运但无回执的单仍有待客户签收量。
+/// Reconcile initial shipments, replacements and customer receipts. A historical shipment without a receipt still awaits acceptance.
 ClassMethod Report(order As %String) As %DynamicObject
 {
-    // 客户事件与数量快照共用订单锁，读取时避免跨越一次正在提交的补发或核销事务。
+    // Use the order lock to read events and quantities consistently across replacement and write-off transactions.
     if (order="")||($length(order)>60) { set result={},result.error="Order not found" quit result }
     lock +^BasketRescueLC(order):10
     if '$test { throw ##class(%Exception.General).%New("Order busy") }
@@ -134,7 +134,7 @@ ClassMethod Report(order As %String) As %DynamicObject
     quit result
 }
 
-/// 在一致的事件版本中汇总原生发运和客户回执。
+/// Summarize native shipments and customer receipts at one event version.
 ClassMethod Project(order As %String) As %DynamicObject [ Private ]
 {
     set p={},p.order=order,p.owner=..Owner(order),p.version=+$get(^BasketRescueLC(order,"version")),p.events=[],p.movements=[],p.lines=[]
@@ -175,7 +175,7 @@ ClassMethod Project(order As %String) As %DynamicObject [ Private ]
     quit p
 }
 
-/// 通过只读网关返回单据；写操作只在本机订单绑定的操作员入口开放。
+/// Serve read-only documents through the gateway. Only the order-bound local operator session accepts write actions.
 ClassMethod Serve() As %Status
 {
     set %response.ContentType="application/json"
@@ -186,13 +186,13 @@ ClassMethod Serve() As %Status
     quit $$$OK
 }
 
-/// 拒绝无效命令并在调用者的事务范围中撤销本次写入。
+/// Reject invalid commands and roll back this operation within the caller's transaction.
 ClassMethod Fail(message As %String) [ Private ]
 {
     throw ##class(%Exception.General).%New(message)
 }
 
-/// 每次提交必须带版本和请求号。任何重复事件编号只有在原请求内容与操作人均一致时才可回放。
+/// Require a version and request ID. Replay a duplicate event only for the same request and actor.
 ClassMethod Post(order As %String, body As %DynamicObject, actor As %String, allowWriteoff As %Boolean = 0) As %DynamicObject
 {
     set result={}
@@ -219,7 +219,7 @@ ClassMethod Post(order As %String, body As %DynamicObject, actor As %String, all
     if '$test { set result.error="Order busy. Retry the request." quit result }
     tstart
     try {
-        // 字段顺序变化不视为不同事件，字段值与 JSON 类型均参与重放校验。
+        // Compare JSON values and types for replay while allowing object fields in a different order.
         set signature=[]
         for field="action","expectedVersion","owner","reason","line","quantity","minute","outcome","reference" {
             do signature.%Push(body.%GetTypeOf(field)),signature.%Push(body.%Get(field))
@@ -254,7 +254,7 @@ ClassMethod Post(order As %String, body As %DynamicObject, actor As %String, all
     quit result
 }
 
-/// 按实际发运行结算签收；短收、拒收及损坏留下未解决差额，补发与核销均引用原销售单行。
+/// Settle each shipment line against its actual receipt. Track refusal, damage or short delivery against the original sales line.
 ClassMethod Delivery(order As %String, b As %DynamicObject, p As %DynamicObject, e As %DynamicObject, seq As %Integer) [ Private ]
 {
     if p.shipmentId="" { do ..Fail("Dispatch the sales order first") }
@@ -281,7 +281,7 @@ ClassMethod Delivery(order As %String, b As %DynamicObject, p As %DynamicObject,
     set ^BasketRescueLC(order,"reference",b.action,e.reference)=e.id,^BasketRescueLC(order,"lastMinute")=e.minute
 }
 
-/// 仅从同仓同商品未预留的成品库存中扣减补发量；原生补发头、行和客户差异台账保持事务一致。
+/// Debit unreserved finished goods in the same warehouse and commit replacement headers, lines and customer discrepancies together.
 ClassMethod Replace(order As %String, b As %DynamicObject, p As %DynamicObject, e As %DynamicObject, seq As %Integer) [ Private ]
 {
     set orig=##class(SC.Data.SalesShipment).uidIndexOpen(p.shipmentId,0)

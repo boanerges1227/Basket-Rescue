@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""验证回放边界与真实天气适配的数据契约；上游响应样例不作为实时联网证据。"""
+"""Verify the replay and live adapter contract against sample upstream responses."""
 import io
 import json
 import sys
@@ -12,7 +12,7 @@ from server import START, live, replay, station
 
 class WeatherTest(unittest.TestCase):
     def test_replay(self):
-        """同一步重复读取必须返回同一小时；缺测与延迟有独立标记。"""
+        """Repeated steps must reproduce the same hour and distinguish missing from delayed observations."""
         self.assertEqual([replay(str(i))["rh"] for i in range(6)], [63, 75, 81, 84, 69, 65])
         self.assertEqual(replay("1"), replay("1"))
         self.assertIsNone(replay("missing")["rh"])
@@ -21,11 +21,11 @@ class WeatherTest(unittest.TestCase):
             replay("-1")
 
     def test_live(self):
-        """只选择当前小时，不使用未来预报，不接受上游单位或数值错误。"""
+        """Restrict observations to the current hour and reject invalid units or values."""
         from datetime import datetime, timezone
 
         def reading(epoch, rh):
-            """构造带官方站号、UTC 时刻、质控与单位的模拟上游观测。"""
+            """Build an upstream observation with station ID, UTC timestamp, quality flags and units."""
             return {"properties": {"station": "https://api.weather.gov/stations/KMDT",
                     "timestamp": datetime.fromtimestamp(epoch, timezone.utc).isoformat(),
                     "relativeHumidity": {"unitCode": "wmoUnit:percent", "value": rh, "qualityControl": "V"}}}
@@ -33,7 +33,7 @@ class WeatherTest(unittest.TestCase):
         payload = {"features": [reading(START + 3600, 98), reading(START + 2700, 54), reading(START, 60)]}
 
         def opener(request, timeout):
-            """构造上游流，验证固定官方端点与超时配置。"""
+            """Provide a sample upstream stream and verify the official endpoint and timeout."""
             self.assertIn("api.weather.gov/stations/KMDT/", request.full_url)
             self.assertGreater(timeout, 0)
             return io.BytesIO(json.dumps(payload).encode())

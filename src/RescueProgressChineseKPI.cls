@@ -1,4 +1,4 @@
-/// 中文原生看板使用独立显示名称；SQL 计数口径及属性名与英文实时救单指标一致。
+/// Use a Chinese dashboard display name with the same SQL counts and property names as the English live KPI.
 Class BasketRescue.RescueProgressChineseKPI Extends %DeepSee.KPI
 {
 

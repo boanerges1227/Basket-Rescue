@@ -1,4 +1,4 @@
-// 从实际页面进入预测队列，验证深链、同截点证据、导出、补量试算和独立留出评估。
+// Check live forecast navigation, cutoff evidence, CSV export, supply simulation and holdout evaluation.
 const assert = require('node:assert/strict');
 const fs = require('node:fs/promises');
 const { chromium } = require('playwright');

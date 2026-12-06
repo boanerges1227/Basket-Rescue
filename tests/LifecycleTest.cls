@@ -1,14 +1,14 @@
-/// 在独立演练事务核对原生发运、客户签收、差异补发和授权核销，结束后回滚。
+/// Verify native shipments, customer receipts, replacements and authorized write-offs inside an isolated rollback transaction.
 Class BasketRescue.LifecycleTest Extends %RegisteredObject
 {
 
-/// 验证一个操作返回新事件，或断定服务器拒绝不合法输入。
+/// Assert that the operation produced a new event or rejected invalid input.
 ClassMethod Check(condition As %Boolean, label As %String)
 {
     if 'condition { throw ##class(%Exception.General).%New(label) }
 }
 
-/// 每个用例在隔离销售订单和成品库存上运行，包括重放与授权拒绝。
+/// Use isolated orders and finished-goods inventory for each case, including retries and denied authorization.
 ClassMethod Run()
 {
     for mode="normal","replacement","writeoff" {
@@ -18,14 +18,14 @@ ClassMethod Run()
     write !,"BR_LIFECYCLE_OK",!
 }
 
-/// 通过正式调拨、装配、发运入口生成原生单据，并在同一订单版本上尝试冲突写入。
+/// Create documents through the normal transfer, assembly and dispatch entry points, then attempt competing writes at the same order version.
 ClassMethod Exercise(mode As %String)
 {
     set order="BR-CASE-TEST-"_$job,spec=##class(BasketRescue.Transfer).ForOrder("BR-LOT-001",.unused)
     set spec.orderId=order,spec.fromWarehouse=order_"-B",spec.toWarehouse=order_"-A",inventory=order_"-STOCK"
     do ##class(BasketRescue.ShelfOrder).Seed(spec,inventory)
     do ##class(BasketRescue.Lifecycle).SeedReplacement(order,spec.toWarehouse,40)
-    // 以已关闭缺料记录检查实际原生创建时间，并确认无告警时返回空列表。
+    // Read the actual native creation time of a closed Issue and verify an empty list for orders without alerts.
     set p=##class(BasketRescue.Lifecycle).Report(order)
     do ..Check(p.alerts.%Size()=0,"unknown alert source remains empty")
     set uid=order_"-ISSUE"
@@ -33,7 +33,7 @@ ClassMethod Exercise(mode As %String)
     if rs.%SQLCODE<0 { throw ##class(%Exception.SQL).CreateFromSQLCODE(rs.%SQLCODE,rs.%Message) }
     set native=##class(SC.Data.Issue).uidIndexOpen(uid,0),p=##class(BasketRescue.Lifecycle).Report(order)
     do ..Check((p.alerts.%Size()=1)&&(p.alerts.%Get(0).id=uid)&&(p.alerts.%Get(0).utc=native.recordCreatedTime),"exact native closed issue timestamp")
-    // 无效 JSON 类型、空请求及伪造授权必须在任何变化之前拒绝。
+    // Reject invalid JSON types, empty requests and forged authorization before changing state.
     for sample="{}","[]","null" {
         set bad=$select(sample="[]":[],sample="{}":{},1:"")
         set rejected=##class(BasketRescue.Lifecycle).Post(order,bad,"Alex")

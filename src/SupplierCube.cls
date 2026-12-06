@@ -1,4 +1,4 @@
-/// 以采购单为事实粒度，支持按供应商逐层查看采购单，以及到期、准时、迟到、欠交和未来订单。
+/// Use one fact per purchase order and drill down by supplier to due, on-time, late, outstanding and future orders.
 Class BasketRescue.SupplierCube Extends %DeepSee.CubeDefinition [ DependsOn = (BasketRescue.SupplierOrder, BasketRescue.BILabels) ]
 {
 XData Cube [ XMLNamespace = "http://www.intersystems.com/deepsee" ]
@@ -19,7 +19,7 @@ XData Cube [ XMLNamespace = "http://www.intersystems.com/deepsee" ]
   <measure name="Future" sourceExpression='%source.Outcome="future"' aggregate="SUM"/>
   <calculatedMember dimension="Measures" name="OnTimePct" displayName="On-time in-full (%)" valueExpression="100*[Measures].[OnTime]/[Measures].[Due]" formatString="0.00"/>
   <listing name="Orders" listingType="table" fieldList="Supplier,OrderUID,Warehouse,Requested,Outcome"/>
-  <!-- 中文明细沿用采购单原始编号，交付结果显示对应的中文状态。 -->
+  <!-- Keep the original PO identifier in the Chinese listing and translate the delivery status. -->
   <listing name="OrdersZH" displayName="采购单明细" listingType="table" fieldList="Supplier AS 供应商,OrderUID AS 采购单编号,Warehouse AS 仓库,Requested AS 要求到货日,(BasketRescue.BILabels_Chinese(source.Outcome)) AS 交付结果"/>
 </cube>
 }

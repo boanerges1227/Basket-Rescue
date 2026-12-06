@@ -1,6 +1,5 @@
 #!/bin/sh
 # Install a local application archive into the SCO edition used by this project.
-# 将本地应用归档安装到独立的 SCO 环境。
 set -eu
 if [ "$#" -gt 1 ]; then echo "Usage: $0 [local-package.tgz]" >&2; exit 2; fi
 archive=${1:-}
@@ -9,7 +8,7 @@ if [ -n "$archive" ]; then
     case "$archive" in /*) ;; *) archive="$PWD/$archive" ;; esac
 fi
 cd "$(dirname "$0")"
-export COMPOSE_PROJECT_NAME=${COMPOSE_PROJECT_NAME:-basket-rescue-ipm-130}
+export COMPOSE_PROJECT_NAME=${COMPOSE_PROJECT_NAME:-basket-rescue-ipm-140}
 export BASKET_RESCUE_WEB_PORT=${BASKET_RESCUE_WEB_PORT:-52903}
 if [ "$COMPOSE_PROJECT_NAME" = basket-rescue ]; then
     echo "Choose a separate COMPOSE_PROJECT_NAME for the IPM installation." >&2
@@ -19,7 +18,6 @@ work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 
 # Apply the same platform and mount configuration to startup, installation and sample loading.
-# 启动、安装和装载样例共用同一套架构与卷配置，避免读取宿主机的源码和样例。
 case "${BASKET_IPM_PLATFORM:-native}" in
     native|linux/amd64) ;;
     *) echo "BASKET_IPM_PLATFORM must be native or linux/amd64" >&2; exit 2 ;;
@@ -43,7 +41,6 @@ do
 done
 
 # The SCO image records IPM 0.10.7 metadata. Match that version when bootstrapping its CLI.
-# 镜像中的 IPM 元数据版本为 0.10.7，首次引导须校验同版本的官方安装包。
 if ! compose exec -T sco iris session IRIS -U %SYS <<'COS' | grep -qx BR_CLI_READY
  if ##class(%Dictionary.CompiledClass).%ExistsId("%IPM.CLI") { write !,"BR_CLI_READY",! }
  halt
@@ -86,7 +83,6 @@ compose exec -T sco iris session IRIS -U SC <<'COS'
 COS
 
 # Seed the same inputs as start.sh. Replaying the allocation retains its original event record.
-# 装载与源码演示相同的数据；重复导入分配事件会沿用已保存的回执。
 compose exec -T sco iris session IRIS -U SC >"$work/demo.log" <<'COS'
  try { do ##class(BasketRescue.Install).LoadSample() write !,"BR_IPM_DEMO_OK",! } catch error { write !,error.DisplayString(),! }
  halt

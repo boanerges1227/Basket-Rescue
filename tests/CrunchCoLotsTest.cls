@@ -2,14 +2,13 @@ Class BasketRescue.CrunchCoLotsTest Extends %RegisteredObject
 {
 
 /// Test the official snapshot, expiration boundary, tie order and reservations inside a rolled-back transaction.
-/// 在回滚事务中验证即时库存、官方数据、并列顺序和预留。
 ClassMethod Run()
 {
     set depth=$tlevel
     tstart
     try {
         do ..Check(##class(%Dictionary.CompiledClass).%ExistsId("BasketRescue.CrunchCoLots"),"SCO lot lookup is installed")
-        set n=##class(BasketRescue.CrunchCoLots).ImportFile("/basket/data/crunchco/productInventory.csv")
+        set n=##class(BasketRescue.CrunchCoLots).ImportFile(##class(BasketRescue.Assets).DataFile("crunchco/productInventory.csv"))
         do ..Check(n=120,"all 120 official rows processed")
         set pick=##class(BasketRescue.CrunchCoLots).Lookup("PART004")
         do ..Check(pick.asOf="2026-12-11","snapshot clock")
@@ -30,7 +29,7 @@ ClassMethod Run()
         set row=##class(SC.Data.ProductInventory).uidIndexOpen(pick.lot.lotId)
         set row.quantityReserved=1560
         $$$ThrowOnError(row.%Save())
-        set n=##class(BasketRescue.CrunchCoLots).ImportFile("/basket/data/crunchco/productInventory.csv")
+        set n=##class(BasketRescue.CrunchCoLots).ImportFile(##class(BasketRescue.Assets).DataFile("crunchco/productInventory.csv"))
         set pick=##class(BasketRescue.CrunchCoLots).Lookup("PART002")
         do ..Check(pick.lot.lotId="a19888ce-e9a9-4f0a-8783-a5829e81bd03","reinstall preserves reservations and skips fully reserved lots")
 
@@ -75,7 +74,6 @@ ClassMethod Run()
 }
 
 /// Create independent fixture lots using the native SCO reservation fields.
-/// 使用原生 SCO 库存字段创建独立测试批次。
 ClassMethod Fixture(id, expiry, qty, reserved, reservedUnit = "")
 {
     set row=##class(SC.Data.ProductInventory).%New()
@@ -86,7 +84,6 @@ ClassMethod Fixture(id, expiry, qty, reserved, reservedUnit = "")
 }
 
 /// Raise a labeled failure for the smoke runner.
-/// 向冒烟测试报告带描述的失败。
 ClassMethod Check(condition, label)
 {
     if 'condition { throw ##class(%Exception.General).%New("Failed: "_label) }

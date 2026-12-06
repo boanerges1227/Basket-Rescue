@@ -1,8 +1,8 @@
-/// 官方采购单的准时齐套率、供应商分组和采购行收货证据。
+/// Report on-time, in-full purchase orders by supplier using native line receipt evidence from the official snapshot.
 Class BasketRescue.SupplierPerformance Extends %RegisteredObject
 {
 
-/// 将四表和快照事实作为一个事务提交，再构建 Cube 并通过 SCO API 幂等注册业务 KPI。
+/// Commit the four tables and snapshot facts together, build the cube and register the business KPI idempotently through SCO.
 ClassMethod Refresh()
 {
     lock +^BasketRescueSupplierRefresh:60
@@ -10,7 +10,7 @@ ClassMethod Refresh()
     set depth=$tlevel
     try {
         tstart
-        // 仅重建应用自有事实；原生采购、运输记录保留并逐项校验。
+        // Rebuild application-owned facts only. Retain native purchase orders and shipments and validate their fields.
         &sql(DELETE FROM BasketRescue.SupplierOrder)
         if SQLCODE<0 { throw ##class(%Exception.SQL).CreateFromSQLCODE(SQLCODE,%msg) }
         do ##class(BasketRescue.SupplierImport).LoadNative(##class(BasketRescue.Assets).DataFile("crunchco/supplier-sources.json"))
@@ -32,7 +32,7 @@ ClassMethod Refresh()
     lock -^BasketRescueSupplierRefresh
 }
 
-/// 查询供应商概况、指定供应商订单或特定订单的原生收货明细。欠交排前，以便仓库经理直接跟进。
+/// Return supplier summaries, orders or native receipt details. Put outstanding orders first for warehouse follow-up.
 ClassMethod Report(supplier As %String, order As %String, Output code As %Integer) As %DynamicObject
 {
     set code=200,result={},result.asOf=##class(BasketRescue.CrunchCoLots).#SnapshotDate
@@ -87,7 +87,7 @@ ClassMethod Report(supplier As %String, order As %String, Output code As %Intege
     quit result
 }
 
-/// 只读网关入口，重复或非法参数返回 400，采购单与供应商不匹配时返回 404。
+/// Serve read-only queries. Return 400 for duplicate or invalid parameters and 404 for a supplier/order mismatch.
 ClassMethod Serve() As %Status
 {
     set %response.ContentType="application/json"

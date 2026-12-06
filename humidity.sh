@@ -1,5 +1,5 @@
 #!/bin/sh
-# 使用操作员 IRIS 会话管理天气、值班与库位实测。业务输入通过环境传递，避免拼入 ObjectScript。
+# Manage weather observations, shifts and storage bays through IRIS. Pass user input as environment variables.
 set -eu
 cd "$(dirname "$0")"
 usage() {

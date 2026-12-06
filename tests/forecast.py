@@ -1,4 +1,4 @@
-"""验证次日采购风险的时点隔离、拆单收货、回放和打分发布门槛。"""
+"""Verify forecasting cutoffs, split receipts, historical replay and model promotion criteria."""
 import copy
 import json
 from pathlib import Path
@@ -13,12 +13,12 @@ import forecast
 class ForecastTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        """按版本锁定的四份官方数据重算一次完整回测。"""
+        """Run a full backtest with the four pinned upstream inputs."""
         cls.data = forecast.read_inputs()
         cls.report = forecast.build(cls.data)
 
     def test_labels_and_budget(self):
-        """锁定前段和独立留出段样本，确保两种方法在同一每日预算下评估。"""
+        """Keep training and holdout samples separate and compare rankings under equal daily budgets."""
         r = self.report
         self.assertEqual((r['development']['orders'], r['development']['late']), (398, 209))
         self.assertEqual((r['backtest']['orders'], r['backtest']['late']), (100, 52))
@@ -30,7 +30,7 @@ class ForecastTests(unittest.TestCase):
         self.assertTrue(all(x['rankedBy'] == 'rule' for x in r['days'][:-1]))
 
     def test_when_future_changes(self):
-        """改写未来实收及不带历史版本的 ETA，不得改变截点前的风险特征和预测排序。"""
+        """Future receipts and unversioned ETAs must not change features or rankings at an earlier cutoff."""
         altered = copy.deepcopy(self.data)
         for ship in altered['supplyShipments']:
             ship['ETA'] = '2099-12-31'
@@ -45,7 +45,7 @@ class ForecastTests(unittest.TestCase):
         self.assertEqual(self.report['artifact'], result['artifact'])
 
     def test_cutoff_and_split_receipts(self):
-        """同一商品跨采购行不能互相抵消，拆分收货按时间累计，未到期结果为空。"""
+        """Keep receipts on their purchase line, accumulate splits chronologically and leave unmatured outcomes empty."""
         from collections import defaultdict
         from decimal import Decimal
         rows = [
@@ -65,7 +65,7 @@ class ForecastTests(unittest.TestCase):
         self.assertEqual(forecast.line_snapshot(rows, receipts, '2026-12-03'), ([], 0))
 
     def test_model_gate_and_cold_start(self):
-        """样本不足和未来未成熟的标签不触发模型上线；独立留出段固定系数。"""
+        """Insufficient or unmatured labels cannot promote a model. The holdout uses fixed coefficients."""
         report = self.report
         self.assertTrue(report['releaseChecks']['moreHits'])
         self.assertFalse(report['releaseChecks']['calibration'])
@@ -83,7 +83,7 @@ class ForecastTests(unittest.TestCase):
                     self.assertEqual(order['late'], bool(order['dueMissing']))
 
     def test_no_model_or_holdout(self):
-        """样本不足、空留出或无充足校准组时，规则继续得到评估，模型不得通过放行。"""
+        """Always evaluate the baseline and block promotion when samples, holdout data or calibration groups are insufficient."""
         for days in [[], [{'due': '2026-12-05', 'orders': []}]]:
             stats = forecast.backtest(days)
             self.assertIsNone(stats['modelHits'])
@@ -99,7 +99,7 @@ class ForecastTests(unittest.TestCase):
         self.assertFalse(forecast.release_checks(stats)['calibration'])
 
     def test_deterministic_packaged_snapshot(self):
-        """发布的离线快照必须与官方 CSV 和当前模型逐字节一致。"""
+        """Rebuilding from the official CSV files must reproduce the published snapshot byte for byte."""
         self.assertEqual(forecast.encoded(self.report), forecast.OUTPUT.read_bytes())
         with forecast.OUTPUT.open() as f:
             self.assertEqual(self.report, json.load(f))

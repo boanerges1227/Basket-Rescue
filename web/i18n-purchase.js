@@ -1,8 +1,8 @@
-// 采购预测和供应商绩效使用同一套采购术语；编号、日期和原始导出字段按数据源保留。
+// Share purchase terminology across forecasts and supplier performance while preserving IDs, dates and export fields.
 (() => {
   'use strict';
 
-  // 概率指标和命中数在候选模型缺失时显示相同的缺省文案。
+  // Use the same fallback for probabilities and hit counts when the candidate model is unavailable.
   const metric = value => value === 'unavailable' ? '暂无数据' : value;
   const check = value => value === 'pass' ? '通过' : '未通过';
 
@@ -126,7 +126,7 @@
     'Supplier not found': '找不到该供应商。',
     'Duplicate query parameter': '查询参数重复。'
   }, [
-    // 日期和数量占位符仅变更语序，保留原始快照口径与各采购行的标识。
+    // Reorder date and quantity placeholders while preserving the snapshot boundary and purchase line IDs.
     [/^Requested (\d{4}-\d{2}-\d{2})$/, (_, date) => `要求到货日 ${date}`],
     [/^(\d+) outstanding orders$/, (_, n) => `${n} 张采购单未收齐`],
     [/^Remaining candidates \((\d+)\)$/, (_, n) => `其余候选订单（${n}）`],

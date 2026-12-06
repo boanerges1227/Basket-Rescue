@@ -1,8 +1,8 @@
-// 在真实原生 BI 页面验收仓库看板。账号和密码由运行者传入，测试不创建用户或修改业务数据。
+// Verify native BI using caller-supplied credentials and read-only warehouse data.
 const assert = require('node:assert/strict');
 const { chromium } = require('playwright');
 
-// 已授权的门户用户登录后，核对四个部件、54 条批次明细及其通往业务工作台的链接。
+// Sign in to the portal and check the four widgets, 54 lots and links to the workspace.
 async function verifyWarehouse() {
   const { BR_BI_USER: user, BR_BI_PASSWORD: password } = process.env;
   assert(user && password, 'Provide BR_BI_USER and BR_BI_PASSWORD for a BI viewer');
@@ -19,7 +19,7 @@ async function verifyWarehouse() {
     await shortLots.waitFor();
     await page.getByRole('rowheader', { name: 'SUP-0006', exact: true }).waitFor();
     await page.getByRole('columnheader', { name: 'Shipped by cutoff', exact: true }).waitFor();
-    // 从业务工作台取得同一实例的去重计数，逐项对照实时原生看板。
+    // Compare each native widget with the deduplicated counts from the same workspace instance.
     const summary = await page.request.get(origin + '/basket-rescue/data?view=warehouse');
     assert.equal(summary.status(), 200);
     const state = await summary.json();
@@ -36,7 +36,7 @@ async function verifyWarehouse() {
       assert.equal(await row.getByRole('cell', { name: value, exact: true }).count(), 1);
     }
     assert.equal(await page.getByRole('cell', { name: 'short-life', exact: true }).count(), 54);
-    // 在原生看板内切换语言后，用相同的计数和批号核对中文 KPI、明细和返回工作台的语言。
+    // Switch dashboard language and verify Chinese KPI labels, lot detail, counts and workspace return language.
     await page.goto(dashboard);
     await page.getByRole('button',{name:'中文',exact:true}).click();
     const chineseDashboard = dashboard.replace('Warehouse.dashboard','Warehouse-zh-CN.dashboard');
@@ -56,7 +56,7 @@ async function verifyWarehouse() {
     await page.goto(chineseDashboard);
     await page.getByRole('button',{name:'English',exact:true}).click();
     await page.waitForURL(dashboard);
-    // 每个操作按钮都必须抵达对应的业务路由；包括批次 SKU 和发运凭据。
+    // Check every action route, including the lot SKU and shipment receipt links.
     for (const [name, path] of [
       ['Find PART004 lot', 'lots/PART004'], ['Purchase orders and receipts', 'suppliers'],
       ['LOC-WARE-001 alert history', 'warehouse'], ['Open risk orders', 'risks'], ['Shipment receipts', 'records'],

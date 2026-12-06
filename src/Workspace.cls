@@ -22,13 +22,17 @@ XData UrlMap
   <Route Url="/suppliers" Method="GET" Call="Suppliers"/>
   <Route Url="/app.js" Method="GET" Call="Script"/>
   <Route Url="/styles.css" Method="GET" Call="Styles"/>
+  <Route Url="/rescue.js" Method="GET" Call="RescueScript"/>
+  <Route Url="/rescue" Method="GET" Call="RescuePreview"/>
+  <Route Url="/rescue-decisions/:id/check" Method="GET" Call="RescueCheck"/>
+  <Route Url="/rescue-decisions/:id" Method="GET" Call="RescueRead"/>
   <Route Url="/allocation" Method="GET" Call="Allocation"/>
   <Route Url="/lots/next" Method="GET" Call="NextLot"/>
   <Route Url="/data" Method="GET" Call="Data"/>
 </Routes>
 }
 
-/// 静态文件已编码为 UTF-8，直接输出原始字节可避免 CSP 对文本样式表二次编码。
+/// Stream UTF-8 assets unchanged to avoid a second CSP character conversion.
 ClassMethod Asset(name As %String, mime As %String) As %Status [ Private ]
 {
     set %response.ContentType=mime,%response.NoCharSetConvert=1
@@ -42,37 +46,46 @@ ClassMethod Asset(name As %String, mime As %String) As %Status [ Private ]
     quit $$$OK
 }
 
+/// Serve the multi-order rescue browser module.
+ClassMethod RescueScript() As %Status { quit ..Asset("rescue.js","application/javascript; charset=utf-8") }
+/// Compare both strategies using current native data.
+ClassMethod RescuePreview() As %Status { quit ##class(BasketRescue.RescueDecision).Serve("preview") }
+/// Read a saved decision and subsequent fulfillment evidence.
+ClassMethod RescueRead(id As %String) As %Status { quit ##class(BasketRescue.RescueDecision).Serve("read",id) }
+/// Check whether the selected order can still use its saved decision.
+ClassMethod RescueCheck(id As %String) As %Status { quit ##class(BasketRescue.RescueDecision).Serve("check",id) }
+
 /// Serve the workspace entry point.
 ClassMethod Index() As %Status { quit ..Asset("index.html","text/html; charset=utf-8") }
 
-/// 从固定路径读取 i18n 双语界面资源。
+/// Serve workspace language resources.
 ClassMethod LanguageScript() As %Status { quit ..Asset("i18n.js","application/javascript; charset=utf-8") }
 
-/// 从固定路径读取 i18n-command 双语界面资源。
+/// Serve command-center translations.
 ClassMethod CommandLanguage() As %Status { quit ..Asset("i18n-command.js","application/javascript; charset=utf-8") }
 
-/// 从固定路径读取 i18n-purchase 双语界面资源。
+/// Serve procurement translations.
 ClassMethod PurchaseLanguage() As %Status { quit ..Asset("i18n-purchase.js","application/javascript; charset=utf-8") }
 
-/// 从固定路径读取 i18n-warehouse 双语界面资源。
+/// Serve warehouse translations.
 ClassMethod WarehouseLanguage() As %Status { quit ..Asset("i18n-warehouse.js","application/javascript; charset=utf-8") }
 
-/// 提供仓库指挥台的固定资源 command.js。
+/// Serve the command-center browser module.
 ClassMethod CommandScript() As %Status { quit ..Asset("command.js","application/javascript; charset=utf-8") }
 
-/// 提供仓库指挥台的固定资源 command.css。
+/// Serve the command-center stylesheet.
 ClassMethod CommandStyle() As %Status { quit ..Asset("command.css","text/css; charset=utf-8") }
 
-/// 提供仓库指挥台的固定资源 forecast.js。
+/// Serve the forecast module.
 ClassMethod ForecastScript() As %Status { quit ..Asset("forecast.js","application/javascript; charset=utf-8") }
 
-/// 提供仓库指挥台的固定资源 lifecycle.js。
+/// Serve the lifecycle module.
 ClassMethod LifecycleScript() As %Status { quit ..Asset("lifecycle.js","application/javascript; charset=utf-8") }
 
-/// 读取一张订单的职责、处置与签收历史。
+/// Read ownership, actions and customer acceptance for one order.
 ClassMethod Lifecycle() As %Status { quit ##class(BasketRescue.Lifecycle).Serve() }
 
-/// 以文件流返回离线回放，保留全部逐日预测和留出集结果。
+/// Stream the complete daily forecast replay and holdout results.
 ClassMethod ForecastData() As %Status
 {
     set %response.ContentType="application/json; charset=utf-8",%response.NoCharSetConvert=1
@@ -87,16 +100,15 @@ ClassMethod ForecastData() As %Status
 /// Serve the browser navigation and views.
 ClassMethod Script() As %Status { quit ..Asset("app.js","application/javascript; charset=utf-8") }
 
-/// 提供采购绩效的只读下钻界面与数据。
+/// Serve the procurement drill-down interface.
 ClassMethod SupplierScript() As %Status { quit ..Asset("suppliers.js","application/javascript; charset=utf-8") }
-/// 读取正式采购数据的供应商、采购订单或商品明细。
+/// Read native supplier, purchase order or product detail.
 ClassMethod Suppliers() As %Status { quit ##class(BasketRescue.SupplierPerformance).Serve() }
 
 /// Serve the workspace stylesheet.
 ClassMethod Styles() As %Status { quit ..Asset("styles.css","text/css; charset=utf-8") }
 
 /// Return the dated allocation replay without changing inventory or event history.
-/// 按场景快照比较等待与调货，查询不修改库存或事件。
 ClassMethod Allocation() As %Status
 {
     set %response.ContentType="application/json"
@@ -112,7 +124,6 @@ ClassMethod Allocation() As %Status
 }
 
 /// Find a shippable CrunchCo lot in the official inventory snapshot.
-/// 在官方库存中查询满足剩余保质期要求的下一批货品。
 ClassMethod NextLot() As %Status
 {
     quit ##class(BasketRescue.CrunchCoLots).Serve()
@@ -140,7 +151,7 @@ ClassMethod Data() As %Status
     quit $$$OK
 }
 
-/// 关联缺料 Issue、订单与调拨凭据。列表按稳定游标分页，打开订单后计算备选运输方案。
+/// Join shortage issues to orders and transfers. Use stable cursors and calculate routes for the selected order.
 ClassMethod Snapshot(view As %String = "", key As %String = "", after As %String = "") As %DynamicObject
 {
     set data={}, data.risks=[], data.receipts=[]
@@ -156,14 +167,14 @@ ClassMethod Snapshot(view As %String = "", key As %String = "", after As %String
         set stock.onHand=+inventory.quantity,stock.reserved=+inventory.quantityReserved
         set data.stock=stock
     }
-    // 空参数保留原接口。网页使用定长游标分页，只在单据详情计算候选运输路线。
+    // Keep the original full projection for empty requests. Detail pages calculate routes on demand.
     set condition=" FROM BasketRescue.OpenShortages WHERE 1=1"
     set totals=##class(%SQL.Statement).%ExecDirect(,"SELECT COUNT(DISTINCT impactedObjectId) AS N"_condition)
     if totals.%Next() { set data.openOrders=+totals.N }
     set totals=##class(%SQL.Statement).%ExecDirect(,"SELECT COUNT(*) AS N, COUNT(DISTINCT CASE WHEN ShipmentUID IS NOT NULL AND DispatchMinute<=CutoffAtDispatch THEN OrderKey END) AS Saved FROM BasketRescue.Reservation")
     if totals.%Next() { set data.receiptCount=+totals.N,data.savedOrders=+totals.Saved }
     if view="warehouse" {
-        // 读取实际采购事实、SCO 气象告警及已构建立方体，不在页面中硬编码指标。
+        // Read procurement, weather alerts and cube results from SCO.
         set data.suppliers=##class(BasketRescue.SupplierPerformance).Report("","",.code).suppliers
         set mode=$select(key="live":"live",1:"replay")
         set data.weather=##class(BasketRescue.Humidity).Report(mode)

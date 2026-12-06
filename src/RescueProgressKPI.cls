@@ -1,4 +1,4 @@
-/// 每次打开原生看板时查询当前活动告警与真实发运凭据；同一订单多条告警或凭据都只计一次。
+/// Count distinct orders with active alerts or native shipments each time the dashboard opens.
 Class BasketRescue.RescueProgressKPI Extends %DeepSee.KPI
 {
 

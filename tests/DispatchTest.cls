@@ -4,7 +4,7 @@ Class BasketRescue.DispatchTest Extends %RegisteredObject
 /// Use the stored order snapshot to check waiting, three transfer scenarios and the cutoff boundaries.
 ClassMethod Run()
 {
-    set spec = ##class(%DynamicObject).%FromJSONFile("/basket/data/dispatch.json")
+    set spec = ##class(%DynamicObject).%FromJSONFile(##class(BasketRescue.Assets).DataFile("dispatch.json"))
     set report = ##class(BasketRescue.Import).Inspect(spec.orderId)
     set before = report.%ToJSON()
     set issue=##class(BasketRescue.Demo).FindOpenIssue(spec.orderId), uid=$select($isobject(issue):issue.uid,1:"")

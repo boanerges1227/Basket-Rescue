@@ -27,7 +27,7 @@ ClassMethod Post(order As %String, id As %String, action As %String, timing As %
         // A later recipe row can fail after earlier materials have been debited.
         if result.%IsDefined("error") { trollback 1 }
         else {
-            // 操作人和原生过账同一事务写入，重试保留第一次操作身份。
+            // Record the operator in the same transaction as the native posting and retain the original actor on retries.
             if result.status="posted" { do ##class(BasketRescue.Lifecycle).RecordActor(order,action) }
             tcommit
         }
@@ -46,11 +46,12 @@ ClassMethod Apply(r As BasketRescue.Reservation, p As BasketRescue.TransferPlan,
     set error={}, amount=r.Quantity, wh=p.SourceWarehouse, sku=p.SKU, uid=p.InventoryUID
     set shelf=+(p.PackingDate'=""),lot=p.SourceLot,expiry=p.SourceExpiry
     if action="ship" {
+        set checkLot=shelf||(p.RescueVersion'="")
         if r.ShippedUTC'="" { quit r.Receipt("replayed") }
         &sql(UPDATE SC_Data.ProductInventory SET quantity=quantity-:amount,quantityReserved=quantityReserved-:amount
              WHERE uid=:uid AND siteLocationId=:wh AND productId=:sku AND quantity>=:amount
              AND quantityReserved>=:amount AND quantityUom='Each' AND quantityReservedUom='Each'
-             AND (:shelf=0 OR (lotNumber=:lot AND expirationDate=CAST(NULLIF(:expiry,'') AS TIMESTAMP))))
+             AND (:checkLot=0 OR (lotNumber=:lot AND expirationDate=CAST(NULLIF(:expiry,'') AS TIMESTAMP))))
         if SQLCODE<0 { throw ##class(%Exception.SQL).CreateFromSQLCODE(SQLCODE,%msg) }
         if %ROWCOUNT'=1 { set error.error="Reserved source stock is insufficient for shipment." quit error }
         &sql(SELECT quantity,quantityReserved INTO :remaining,:reserved FROM SC_Data.ProductInventory WHERE uid=:uid)
@@ -64,7 +65,6 @@ ClassMethod Apply(r As BasketRescue.Reservation, p As BasketRescue.TransferPlan,
         set wh=p.Destination
         if shelf {
             // Credit the dedicated receiving lot with the exact batch and expiry on the confirmed shipment.
-            // 将确认发出的批号和效期登记至专用签收库存，不能覆盖其他有余额的批次。
             set scenario=##class(BasketRescue.ShelfOrder).OrderIdxOpen(r.OrderKey,0),uid=scenario.ReceivingUID
             &sql(UPDATE SC_Data.ProductInventory SET quantity=quantity+:amount,lotNumber=:lot,expirationDate=:expiry
                  WHERE uid=:uid AND siteLocationId=:wh AND productId=:sku AND quantityUom='Each'

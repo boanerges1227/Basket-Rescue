@@ -2,7 +2,9 @@
 
 English · [简体中文](README.zh-CN.md)
 
-**Basket Rescue 1.3.0** opens on an order rescue command center. Move the arrival-time slider to see when an order will miss cutoff, post its warehouse shipment, then record what the customer actually accepted. The forecast view replays which purchase orders a team with five follow-up slots per day could have prioritized.
+**Basket Rescue 1.4.0** traces a purchase ETA revision to the sales orders that need the delayed component. Open **Multi-order rescue** from the command center or forecast, set a freight limit or protect an order, then compare how both strategies allocate the same stock. Expand an order to see what it can use and which other orders compete for it. [Local acceptance](docs/acceptance-1.4.md)
+
+In the seeded rehearsal BR14-A needs ten units and BR14-B and BR14-C need five each. Open an order-scoped session with `./dispatch-session.py BR14-B --actor Alex`, save a decision, and follow the selected order to its live quote. Reopening the decision shows the original alternatives alongside the shipment and customer receipts posted since then.
 
 Use **中文 / English** in the header to switch languages. On first visit the workspace follows your browser preference. Switching keeps your current order, filters and edited drafts in place. The forecast CSV retains its English fields for import.
 

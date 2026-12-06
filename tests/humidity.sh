@@ -1,5 +1,5 @@
 #!/bin/sh
-# Run after source or IPM sample initialization / 在同一 Compose 项目的样例初始化后验证湿度原生 Issue 与业务服务。
+# Verify the native humidity issue and business service after initializing the sample.
 set -eu
 cd "$(dirname "$0")/.."
 service=$(docker compose ps -q sco)

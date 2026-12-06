@@ -1,10 +1,8 @@
 /// Exercise shelf-life allocation through the native transfer and sales shipment transaction.
-/// 复用真实调拨与发运事务，验证临期保护、整单回滚和重试。
 Class BasketRescue.ShelfOrderTest Extends %RegisteredObject
 {
 
 /// Isolate every run in a transaction and use separate warehouses from the public scenario.
-/// 测试仓与演示仓完全隔离，结束后回滚库存与订单。
 ClassMethod Run()
 {
     do ##class(BasketRescue.Smoke).Check(##class(%Dictionary.CompiledClass).%ExistsId("BasketRescue.ShelfOrder"),"shelf-aware order installed")
@@ -74,7 +72,6 @@ ClassMethod Run()
 }
 
 /// Check physical positions from the released v1 storage definitions when new columns are added.
-/// 对照发布版物理存储验证槽位，防止新增属性导致历史回执、报价数据错位。
 ClassMethod V1Slots(reservationId As %Integer, planId As %Integer, order As %String)
 {
     set receipt=$get(^BasketRescue.ReservationD(reservationId)),plan=$get(^BasketRescue.TransferPlanD(planId))
@@ -84,7 +81,6 @@ ClassMethod V1Slots(reservationId As %Integer, planId As %Integer, order As %Str
 }
 
 /// Independently read the official native lots before and after posting the rescue order.
-/// 对原生官方批次另行查询，逐个核对流水前后的来源数量、预留与效期。
 ClassMethod Originals() As %String
 {
     set out=[]
@@ -103,6 +99,6 @@ ClassMethod Originals() As %String
     quit out.%ToJSON()
 }
 
-/// Raise the labeled discrepancy to the smoke runner. 把失败原因返回给集成测试脚本。
+/// Raise the labeled discrepancy to the smoke runner.
 ClassMethod Check(ok As %Boolean, label As %String) { do ##class(BasketRescue.Smoke).Check(ok,label) }
 }

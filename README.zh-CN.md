@@ -2,7 +2,9 @@
 
 [English](README.md) · 简体中文
 
-**Basket Rescue 1.3.0** 的首页是订单救援指挥台。调度员可以对照到仓时间和截单时间试算方案，沿同一张单追踪实际调拨、发运、客户签收以及异常补发。采购预测页支持按历史日期重放追单清单。
+**Basket Rescue 1.4.0** 可以从一条采购 ETA 变更追到受影响的销售订单。从指挥台或采购预测打开「多单联动救援」，设置运费上限或必保订单，对照两种策略如何分配同一批库存。展开订单可以查看缺口、预计齐套时间以及与哪些订单争用货源。[本地验收记录](docs/acceptance-1.4.md)
+
+演练中 BR14-A 需要 10 件，BR14-B 和 BR14-C 各需 5 件。运行 `./dispatch-session.py BR14-B --actor Alex` 可在本地操作员会话保存方案，并进入该单的实时报价。再次打开方案时，可以对照原试算与后来实际产生的发运单和客户签收凭据。
 
 右上角的 **中文 / English** 可以随时切换语言。首次打开按浏览器偏好显示；切换后会记住选择，并保留当前订单、筛选和已编辑的草稿。采购预测 CSV 沿用原有英文字段，便于程序导入。
 
@@ -41,7 +43,7 @@
 ```sh
 ./tests/warehouse.sh
 ./tests/supplier.sh
-# 仅在独立验收卷运行：此测试会调整回放阈值、推进告警与值班历史。
+# Run on a dedicated acceptance volume. This test changes replay thresholds and advances the alert and shift history.
 ./tests/humidity.sh
 ./allocation.sh benchmark
 ```

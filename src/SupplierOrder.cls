@@ -1,4 +1,4 @@
-/// 官方数据在指定快照日的采购单绩效事实。明细保留原生收货凭据和未到货运输的编号。
+/// Track purchase-order performance at the official snapshot date, including native receipt and open shipment IDs.
 Class BasketRescue.SupplierOrder Extends %Persistent
 {
 Property OrderUID As %String(MAXLEN = 80) [ Required ];

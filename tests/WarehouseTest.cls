@@ -1,8 +1,8 @@
-/// Reconcile facts in the real IRIS BI engine / 通过 MDX 查询核对真实 SCO 立方体。
+/// Reconcile native warehouse cube facts with MDX.
 Class BasketRescue.WarehouseTest Extends %RegisteredObject
 {
 
-/// Assert a scalar MDX value / 强制检查查询执行状态与返回单元格，空结果不能冒充零。
+/// Check query execution and the returned cell so a missing scalar cannot pass as zero.
 ClassMethod CheckCell(measure As %String, window As %String, expected As %Numeric)
 {
     set query="SELECT [Measures].["_measure_"] ON 0 FROM BasketRescueWarehouse"
@@ -14,10 +14,10 @@ ClassMethod CheckCell(measure As %String, window As %String, expected As %Numeri
     if (value="")||(+value'=expected) { throw ##class(%Exception.General).%New(query_" expected "_expected_" got "_value) }
 }
 
-/// Exercise the actual saved library items and SQL listing / 验证可见性并执行真实下钻查询，防止看板缺失时误报通过。
+/// Check saved library visibility and run the actual drill-down listing.
 ClassMethod CheckDashboard()
 {
-    // 原生库应能找到两种语言的看板和全部六张透视表，检测安装遗漏或访问权限不一致。
+    // Verify both dashboard languages and all six pivots in the native library to catch missing items or inconsistent access.
     for suffix="","-zh-CN" {
         if ##class(%DeepSee.Dashboard.Utils).%DashboardExists("Basket Rescue/Warehouse"_suffix_".dashboard",.id)'=1 {
             throw ##class(%Exception.General).%New("Warehouse dashboard missing or inaccessible "_suffix)
@@ -43,7 +43,7 @@ ClassMethod CheckDashboard()
     }
     if rows.%SQLCODE<0 { throw ##class(%Exception.SQL).CreateFromSQLCODE(rows.%SQLCODE,rows.%Message) }
     if (hits'=1)||(total'=54) { throw ##class(%Exception.General).%New("Warehouse drill-through failed") }
-    // 中文清单通过列别名访问，而批次标识和到期日数据保持一致。
+    // Read the Chinese listing by its column aliases and compare lot IDs and expiry dates.
     set query=$replace(query,"%LISTING [Lots]","%LISTING [LotsZH]")
     set query=$replace(query,"[ShelfLife]","[ShelfLifeZH]")
     set rs=##class(%DeepSee.ResultSet).%New()
@@ -59,7 +59,7 @@ ClassMethod CheckDashboard()
     if (hits'=1)||(total'=54) { throw ##class(%Exception.General).%New("Chinese warehouse drill-through failed") }
 }
 
-/// Verify the snapshot after either installation path / 在源码或 IPM 初始化后核对批次及日期边界。
+/// Verify lot and date boundaries after either a source or an IPM installation.
 ClassMethod Run()
 {
     do ..CheckDashboard()
@@ -72,7 +72,7 @@ ClassMethod Run()
     if '##class(SC.Core.Analytics.KPI.KpiDefinition).nameIDXExists("BasketRescueShortLifeLots") {
         throw ##class(%Exception.General).%New("Warehouse business KPI missing")
     }
-    // 通过实际的 SCO 指标 API 执行查询，并验证返回值。
+    // Run the query through the SCO KPI API and check its result.
     new %request set %request=##class(%CSP.Request).%New()
     set kpi=##class(SC.Core.API.KPI.KpiApiImpl).GetKpiValue("BasketRescueShortLifeLots")
     if kpi.values.%Get(0).value'=54 { throw ##class(%Exception.General).%New("Warehouse KPI value mismatch") }

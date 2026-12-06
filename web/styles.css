@@ -1,4 +1,4 @@
-/* 全部页面和加载状态共用指挥台的底色、面板、分隔线与状态色。 */
+/* Share command-center backgrounds, panels, dividers and status colors across pages and loading states. */
 :root {
   color-scheme:dark;
   --rc-paper: #152133;
@@ -493,7 +493,7 @@ button:disabled {
     width:100%;
     height:38px
   }
-  /* 主导航可以在窄屏独立滚动，切换六个入口时不会撑宽页面。 */
+  /* Allow the six navigation tabs to scroll independently on narrow screens. */
   .bar > nav {
     min-width:0;
     overflow-x:auto;
@@ -572,7 +572,7 @@ details.item summary {cursor:pointer}
 
 .trace-title {margin:20px 0 8px}
 
-/* 采购预测与调度指挥台使用相同的夜间仓库配色；日期、缺口和回测数值保留高对比度。 */
+/* Use the command-center palette and keep dates, shortages and backtest metrics legible. */
 .forecast-screen { min-width:0; }
 .forecast-screen h2 { overflow-wrap: anywhere; }
 .forecast-screen > p, .forecast-screen .taskline, .forecast-screen details > p { color: var(--muted); }
@@ -592,7 +592,7 @@ details.item summary {cursor:pointer}
   .forecast-screen .forecast-columns { grid-template-columns: minmax(0,1fr); }
 }
 
-/* 数据密集的页面沿用指挥台的数字层级；明细表只在自己的容器内滚动。 */
+/* Reuse the command-center numeric hierarchy and confine wide tables to their own scroll containers. */
 .metric strong,.timeline time,.pick-qty strong {font-family:var(--rc-mono)}
 .metric span,.data thead th {font:600 11px/1.45 var(--rc-mono); letter-spacing:.035em}
 .metric {min-width:0}
@@ -618,7 +618,7 @@ summary::marker {color:var(--teal)}
   .spread,.taskline {flex-wrap:wrap}
 }
 
-/* 桌面语言选择紧随环境标签，窄屏放在品牌同一行，给导航保留独立滚动空间。 */
+/* Position the language picker beside the environment on desktop and keep the mobile navigation independently scrollable. */
 .header-tools {display:flex; align-items:center; gap:12px; margin-left:auto; flex:none}
 .language-picker {display:inline-flex; border:1px solid var(--control-border); border-radius:8px; padding:2px}
 .language-picker button {background:transparent; color:var(--muted); border:0; border-radius:5px; padding:5px 8px; font-size:12px}

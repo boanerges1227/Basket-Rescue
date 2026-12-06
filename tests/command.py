@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""从只读网关核对指挥台的订单聚合、排期和预测回放资源。"""
+"""Validate order aggregation, dispatch windows and forecast replay through the read-only gateway."""
 import json
 import os
 from urllib.error import HTTPError
@@ -9,13 +9,13 @@ base = 'http://127.0.0.1:' + os.environ.get('BASKET_RESCUE_WEB_PORT', '52938') +
 
 
 def read(query):
-    """读取正常 HTTP 接口的 JSON，避免仅核对宿主文件。"""
+    """Read the JSON response over HTTP."""
     with urlopen(base + query, timeout=15) as response:
         return json.load(response)
 
 
 def verify():
-    """分别核对过滤、深链接、订单时钟及缺失输入，兼容已有发运凭据的数据库。"""
+    """Check filters, deep links, order clocks and missing inputs in fresh or upgraded databases."""
     data = read('data?view=command&key=BR-LOT-001')
     assert data['selectedOrder'] == 'BR-LOT-001' and data['assemblyMinutes'] == 30
     assert data['cutoff'] == 120 and data['clock'].startswith('2026-12-11 14:00')

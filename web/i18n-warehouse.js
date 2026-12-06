@@ -1,7 +1,7 @@
 (function registerWarehouseChinese() {
   'use strict';
 
-  // 仓库、订单及凭据共用同一批业务术语。英文键保留页面原文，切回英文时可恢复原始节点。
+  // Share warehouse terminology across orders and receipts. Original English keys restore the existing DOM nodes.
   const text = {
     'Warehouse overview': '仓库总览',
     'CrunchCo Distribution Center · LOC-WARE-001 · Harrisburg, PA': 'CrunchCo 配送中心 · LOC-WARE-001 · 美国宾夕法尼亚州哈里斯堡',
@@ -173,7 +173,7 @@
     'NetworkError when attempting to fetch resource.': '获取资源时网络连接失败。'
   };
 
-  // 仅翻译内置商品名称；下拉框的货号和值不参与本地化。
+  // Translate built-in item names while retaining original catalog IDs and option values.
   const products = {
     'Candy Canes (12 ct)': '拐杖糖（12 支装）', 'Peppermint Bark (8 oz)': '薄荷巧克力脆片（8 盎司）',
     'Butter Sugar Cookies (12 ct)': '黄油糖霜饼干（12 块装）', 'Gingerbread Cookies (10 ct)': '姜饼（10 块装）',
@@ -185,7 +185,7 @@
     'Chocolate Covered Pretzels (8 oz)': '巧克力裹脆饼（8 盎司）', 'Gift Basket & Wrap Set': '礼篮与包装套装'
   };
 
-  // 按业务单位格式化数量；模板中的实际件数、订单号、批次号及时间来自原始数据。
+  // Format quantities in business units using original counts, order IDs, lots and timestamps.
   function quantity(amount, unit) {
     return amount + ' ' + (unit === 'boxes' ? '盒' : '件');
   }
