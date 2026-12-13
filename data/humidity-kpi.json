@@ -1,0 +1,11 @@
+{
+  "name": "BasketRescueHumidityReplay",
+  "label": "Harrisburg outdoor humidity (replay)",
+  "description": "Two consecutive hourly readings at or above the demo threshold. Inspect moisture-sensitive goods and storage bays.",
+  "type": "DeepSee", "baseObject": "Location", "status": "Active", "issueKpi": true,
+  "defaultIssueSeverity": 2, "watchingThreshold": 0, "warningThreshold": 1,
+  "deepseeKpiSpec": {
+    "namespace": "SC", "cube": "BasketRescueHumidity", "kpiMeasure": "%COUNT",
+    "valueType": "raw", "kpiConditions": ["[Replay].[H1].[State].&[Alert]"]
+  }
+}

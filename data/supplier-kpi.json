@@ -1,0 +1,16 @@
+{
+  "name": "BasketRescueSupplierOnTime",
+  "label": "Supplier on-time in-full delivery (%)",
+  "description": "Percentage of due CrunchCo purchase orders received in full by the requested day as of 11 Dec 2026.",
+  "type": "DeepSee",
+  "baseObject": "PurchaseOrder",
+  "status": "Active",
+  "issueKpi": false,
+  "deepseeKpiSpec": {
+    "namespace": "SC",
+    "cube": "BasketRescueSupplier",
+    "kpiMeasure": "OnTimePct",
+    "valueType": "raw",
+    "kpiConditions": []
+  }
+}

@@ -1,0 +1,43 @@
+{
+  "scenarioId": "BR-SHARED-NETWORK",
+  "version": 1,
+  "destination": "BR-WH-A",
+  "source": "BR-WH-B",
+  "event": {
+    "eventId": "BR-NETWORK-DELAY-001",
+    "type": "supplier-delay",
+    "sku": "BR-CHOCOLATE",
+    "quantity": 12,
+    "expectedMinute": 20,
+    "revisedMinute": 100
+  },
+  "route": {
+    "sku": "BR-CHOCOLATE",
+    "onHand": 9,
+    "reserved": 5,
+    "departureMinute": 10,
+    "transitMinutes": 40,
+    "fixedFreightCNY": 40,
+    "unitFreightCNY": 2
+  },
+  "network": {
+    "donors": {"BR-WH-C": {"BR-CHOCOLATE":16,"BR-RIBBON":6}},
+    "routes": [
+      {"routeId":"BR-C-EARLY","source":"BR-WH-C","departureMinute":10,"transitMinutes":30,"fixedFreightCNY":30,"unitFreightCNY":1},
+      {"routeId":"BR-C-LATE","source":"BR-WH-C","departureMinute":10,"transitMinutes":51,"fixedFreightCNY":0,"unitFreightCNY":0},
+      {"routeId":"BR-B-DIRECT","source":"BR-WH-B","departureMinute":10,"transitMinutes":50,"fixedFreightCNY":9,"unitFreightCNY":1}
+    ]
+  },
+  "stock": {"BR-CHOCOLATE": 10, "BR-TEA": 20, "BR-RIBBON": 2},
+  "recipes": {
+    "BR-PREMIUM": {"BR-CHOCOLATE": 1, "BR-RIBBON": 1},
+    "BR-CLASSIC": {"BR-CHOCOLATE": 1, "BR-TEA": 1},
+    "BR-DOUBLE": {"BR-CHOCOLATE": 2, "BR-TEA": 1}
+  },
+  "orders": [
+    {"orderId":"BR-GIFT-B","basketType":"BR-DOUBLE","baskets":4,"priority":1,"carrierCutoffMinute":90,"promisedMinute":125,"assemblyMinutes":30,"deliveryMinutes":30},
+    {"orderId":"BR-GIFT-A","basketType":"BR-DOUBLE","baskets":4,"priority":1,"carrierCutoffMinute":90,"promisedMinute":125,"assemblyMinutes":30,"deliveryMinutes":30},
+    {"orderId":"BR-PRIORITY","basketType":"BR-CLASSIC","baskets":6,"priority":5,"carrierCutoffMinute":95,"promisedMinute":120,"assemblyMinutes":30,"deliveryMinutes":30},
+    {"orderId":"BR-EARLY","basketType":"BR-PREMIUM","baskets":8,"priority":1,"carrierCutoffMinute":75,"promisedMinute":100,"assemblyMinutes":30,"deliveryMinutes":30}
+  ]
+}
