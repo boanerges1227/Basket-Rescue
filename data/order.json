@@ -1,0 +1,10 @@
+{
+  "orderId": "BR-DEMO-001",
+  "warehouse": "BR-WH-A",
+  "basket": "BR-HOLIDAY",
+  "basketsOrdered": 100,
+  "components": [
+    {"sku": "BR-CHOCOLATE", "perBasket": 1, "available": 60},
+    {"sku": "BR-TEA", "perBasket": 2, "available": 220}
+  ]
+}
