@@ -10,6 +10,8 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 import re
 import secrets
+import sqlite3
+from journal import ledger
 import subprocess
 from socketserver import TCPServer
 from threading import Lock
@@ -29,15 +31,18 @@ SAVE_COMMAND = """ try { set cmd=##class(%DynamicObject).%FromJSON($system.Util.
  halt
 """
 ASSETS = {"": ("index.html", "text/html")}
-for name in ("app.js", "suppliers.js", "command.js", "lifecycle.js", "forecast.js", "rescue.js",
+for name in ("desk-rules.js", "desk-ai.js", "desk.js", "app.js", "suppliers.js", "command.js", "lifecycle.js", "forecast.js", "rescue.js",
              "i18n.js", "i18n-command.js", "i18n-purchase.js", "i18n-warehouse.js"):
     ASSETS[name] = (name, "text/javascript")
-for name in ("styles.css", "command.css"):
+ASSETS["sales.json"] = ("sales.json", "application/json")
+for name in ("desk.css", "styles.css", "command.css"):
     ASSETS[name] = (name, "text/css")
 
 
 class LocalSession(ThreadingHTTPServer):
     """Bind directly to the numeric loopback address without a reverse DNS lookup."""
+
+    request_queue_size = 64
 
     def server_bind(self):
         TCPServer.server_bind(self)
@@ -62,7 +67,11 @@ class Console(BaseHTTPRequestHandler):
         for name, value in headers:
             self.send_header(name, value)
         self.end_headers()
-        self.wfile.write(body)
+        try:
+            self.wfile.write(body)
+        except (BrokenPipeError, ConnectionResetError):
+            # 切换页面时客户端会主动取消已过时的读取，不能再向断开的连接发送第二个响应。
+            self.close_connection = True
 
     def error_json(self, status, message):
         """Return a message the order page can display."""
@@ -75,6 +84,18 @@ class Console(BaseHTTPRequestHandler):
         value = cookies.get("br_dispatch")
         return (self.headers.get("Host") == self.server.host and value and
                 hmac.compare_digest(value.value.encode(), self.server.cookie.encode()))
+
+    def journal(self, body=None):
+        """复用登录和同源保护，只有参与演练的订单会话能登记采购答复。"""
+        if self.server.order not in ("BR14-A","BR14-B","BR14-C"):
+            return self.error_json(403, "Order outside rehearsal.")
+        try:
+            data=ledger(ROOT/".local"/("supplier-%s.sqlite" % urlsplit(self.server.data_url).port),self.server.actor,body)
+            return self.reply(200,json.dumps(data).encode())
+        except ValueError:
+            return self.error_json(409,"Verify reference, version and quantities.")
+        except (OSError, sqlite3.Error):
+            return self.error_json(503,"Journal unavailable.")
 
     def do_GET(self):
         """Exchange the single-use start link for a cookie or read the workspace."""
@@ -108,6 +129,8 @@ class Console(BaseHTTPRequestHandler):
         if not path.startswith(base):
             return self.error_json(404, "Unknown page.")
         name = path[len(base):]
+        if name=="supplier-journal":
+            return self.journal()
         if name in ASSETS:
             filename, mime = ASSETS[name]
             return self.reply(200, (ROOT / "web" / filename).read_bytes(), mime)
@@ -144,7 +167,8 @@ class Console(BaseHTTPRequestHandler):
                    "-e", "BR_ACTOR=" + self.server.actor]
         script = IRIS_COMMAND
         save_decision = self.path == "/basket-rescue/rescue-decisions"
-        if save_decision or self.path == "/basket-rescue/actions/" + self.server.order + "/lifecycle":
+        journal = self.path == "/basket-rescue/supplier-journal"
+        if journal or save_decision or self.path == "/basket-rescue/actions/" + self.server.order + "/lifecycle":
             if self.headers.get_content_type() != "application/json":
                 return self.error_json(415, "Send a JSON object.")
             try:
@@ -156,6 +180,8 @@ class Console(BaseHTTPRequestHandler):
                     raise ValueError
             except (ValueError, UnicodeError):
                 return self.error_json(400, "Invalid action body.")
+            if journal:
+                return self.journal(body)
             command.extend(["-e", "BR_BODY=" + json.dumps(body, ensure_ascii=True),
                             "-e", "BR_WRITE_OFF=" + str(int(self.server.allow_writeoff))])
             script = SAVE_COMMAND if save_decision else LIFECYCLE_COMMAND

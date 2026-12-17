@@ -2,6 +2,7 @@
 # Install the local read-only dispatch console on the existing SCO gateway.
 set -eu
 cd "$(dirname "$0")"
+python3 sales.py
 docker compose exec -T sco mkdir -p /external/dur/basket-rescue-web
 docker compose cp web/. sco:/external/dur/basket-rescue-web/
 output=$(docker compose exec -T sco iris session IRIS -U SC <<'COS'

@@ -7,6 +7,11 @@ Parameter UseSession As %Integer = 0;
 XData UrlMap
 {
 <Routes>
+  <Route Url="/desk-rules.js" Method="GET" Call="DeskRules"/>
+  <Route Url="/desk-ai.js" Method="GET" Call="DeskAI"/>
+  <Route Url="/desk.js" Method="GET" Call="DeskScript"/>
+  <Route Url="/desk.css" Method="GET" Call="DeskStyle"/>
+  <Route Url="/sales.json" Method="GET" Call="SalesSnapshot"/>
   <Route Url="/docs" Method="GET" Call="Docs"/>
   <Route Url="/docs.js" Method="GET" Call="DocsScript"/>
   <Route Url="/docs.css" Method="GET" Call="DocsStyle"/>
@@ -58,6 +63,21 @@ ClassMethod Asset(name As %String, mime As %String) As %Status [ Private ]
     do file.OutputToDevice()
     quit $$$OK
 }
+
+/// 只读提供决策台资源 desk-rules.js。
+ClassMethod DeskRules() As %Status { quit ..Asset("desk-rules.js","application/javascript; charset=utf-8") }
+
+/// 只读提供决策台资源 desk-ai.js。
+ClassMethod DeskAI() As %Status { quit ..Asset("desk-ai.js","application/javascript; charset=utf-8") }
+
+/// 只读提供决策台资源 desk.js。
+ClassMethod DeskScript() As %Status { quit ..Asset("desk.js","application/javascript; charset=utf-8") }
+
+/// 只读提供决策台资源 desk.css。
+ClassMethod DeskStyle() As %Status { quit ..Asset("desk.css","text/css; charset=utf-8") }
+
+/// 只读提供决策台资源 sales.json。
+ClassMethod SalesSnapshot() As %Status { quit ..Asset("sales.json","application/json; charset=utf-8") }
 
 /// Serve the multi-order rescue browser module.
 ClassMethod RescueScript() As %Status { quit ..Asset("rescue.js","application/javascript; charset=utf-8") }

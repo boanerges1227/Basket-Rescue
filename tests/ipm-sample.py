@@ -16,7 +16,7 @@ def main():
     root = Path(__file__).resolve().parents[1]
     port = os.environ.get('BASKET_RESCUE_WEB_PORT', '52903')
     base = f'http://127.0.0.1:{port}/basket-rescue/'
-    assets = ('index.html', 'app.js', 'suppliers.js', 'styles.css', 'command.js', 'command.css',
+    assets = ('desk.js','desk-rules.js','desk-ai.js','desk.css','sales.json','index.html', 'app.js', 'suppliers.js', 'styles.css', 'command.js', 'command.css',
               'lifecycle.js', 'forecast.js', 'rescue.js', 'i18n.js', 'i18n-command.js', 'i18n-purchase.js', 'i18n-warehouse.js')
     for name in assets:
         route = '' if name == 'index.html' else name

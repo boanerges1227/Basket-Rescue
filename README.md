@@ -1,5 +1,7 @@
 # Basket Rescue
 
+**Local 1.6.0** · [Decision desk and local checks](docs/decision-desk.md). The public links below refer to earlier releases.
+
 English · [简体中文](README.zh-CN.md) · [Online demo](https://boanerges1227.github.io/Basket-Rescue/#/rescue) · [Bonus Table](https://github.com/boanerges1227/Basket-Rescue#bonus-table) · [Watch the demo on YouTube (3:17, English captions, v1.5.0 preview)](https://youtu.be/nSJodJRw3bY) · [Download MP4](https://github.com/boanerges1227/Basket-Rescue/releases/download/ipm-v1.5.0/holiday-rush-walkthrough-v1.5.0.mp4)
 
 **Basket Rescue 1.4.0** traces a purchase ETA revision to the sales orders that need the delayed component. Open **Multi-order rescue** from the command center or forecast, set a freight limit or protect an order, then compare how both strategies allocate the same stock. Expand an order to see what it can use and which other orders compete for it. [Local acceptance](docs/acceptance-1.4.md)

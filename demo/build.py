@@ -68,6 +68,9 @@ def inventory():
 
 def build():
     """Share the original UI and isolate the read transport. 复用工作台界面并隔离样本请求。"""
+    import subprocess, sys
+    subprocess.run([sys.executable, str(ROOT/"sales.py")],check=True)
+    shutil.copy(WEB/"sales.json",OUT)
     details()
     inventory()
     shutil.copy(ROOT/'data'/'forecast-replay.json', OUT/'forecast.json')

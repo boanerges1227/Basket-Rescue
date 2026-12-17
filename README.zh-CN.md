@@ -1,5 +1,7 @@
 # Basket Rescue｜节日礼篮交付调度台
 
+**本地 1.6.0** · [决策台使用与本地验收](docs/decision-desk.md)。下方公开链接仍指向此前的版本。
+
 [English](README.md) · 简体中文 · [YouTube 演示（英文字幕，3 分 17 秒）](https://youtu.be/nSJodJRw3bY)
 
 **Basket Rescue 1.4.0** 可以从一条采购 ETA 变更追到受影响的销售订单。从指挥台或采购预测打开「多单联动救援」，设置运费上限或必保订单，对照两种策略如何分配同一批库存。展开订单可以查看缺口、预计齐套时间以及与哪些订单争用货源。[本地验收记录](docs/acceptance-1.4.md)

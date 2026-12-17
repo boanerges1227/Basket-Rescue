@@ -28,6 +28,7 @@ ClassMethod Describe(xml As %String) As %String [ Language = python ]
 
     # Key by handler, never by URL. 按处理方法补充业务示例，新增 GET 路由自动可见。
     hints = {
+        'SalesSnapshot': ('Reconcile sales shipments', '核对销售发运', {}),
         'NextLot': ('Find the next eligible lot', '查询最早可用批次', {'item':'PART004', 'asOf':'2026-12-11'}),
         'Suppliers': ('Check overdue purchases', '核对逾期采购', {'supplier':'SUP-0003', 'order':''}),
         'RescuePreview': ('Compare rescue plans', '试算多单救援', {'budget':'20','pinned':'','benchmark':''}),
