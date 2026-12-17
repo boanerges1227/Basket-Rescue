@@ -76,24 +76,23 @@ python3 tests/web-lots.py
 
 试算按最晚装配开始时间、优先级从高到低、订单号升序分配库存。无法凑齐整单时，所有组件留给后续订单。重复事件返回原决定；同一事件编号更改输入、场景版本跳号都会被拒绝。使用其他合成数据时，把 JSON 放在 `data/` 下，在 `preview` 或 `replay` 后附文件名。
 
-## 本地交付与安装
+## 安装已发布的 IPM 包
 
-以下命令从当前源码构建 IPM 包并安装到独立的 Compose 项目，也可以传入本地的预构建归档。默认网关端口为 52903。安装指南列出了本机原生架构和 x86-64 的独立验证命令。
+在 [v1.4.0 源码目录](https://github.com/boanerges1227/Basket-Rescue/tree/v1.4.0)中使用 Docker Compose、curl 和 Python 3.9+ 运行以下命令。安装脚本默认启动独立的 SCO 实例，在 SC 命名空间执行 `zpm "load /tmp/basket-rescue.tgz"` 并导入样本。
 
 ```sh
-./install-ipm.sh
+curl -fL https://github.com/boanerges1227/Basket-Rescue/releases/download/v1.4.0/basket-rescue-1.4.0.tgz -o basket-rescue-1.4.0.tgz
+./install-ipm.sh ./basket-rescue-1.4.0.tgz
+python3 tests/ipm-sample.py
 ```
 
-[IPM 安装指南](docs/ipm.md) · [本地验收记录](docs/acceptance.md) · [Open Exchange 应用页草稿](docs/open-exchange.md) · [MIT 许可证](LICENSE)
+首次安装后，在订单过账前应看到 `BR_IPM_DEMO_OK` 和两行 `PASS`。打开[批次查询](http://127.0.0.1:52903/basket-rescue/#/lots/PART004)，确认 1 月 4 日到期的批次有 93 件可用。直接运行 `./install-ipm.sh` 可以从本地源码构建并安装。
 
-### Bonus Table｜参赛加分项材料
+[IPM 安装指南](docs/ipm.md) · [本地验收记录](docs/acceptance.md) · [Open Exchange 应用页](https://openexchange.intersystems.com/package/Basket-Rescue) · [MIT 许可证](LICENSE)
 
-| 候选项 | 本地证据 |
-|---|---|
-| 自建数据集 | 两仓、三种配方和四张订单共享组件。[输入与字段映射](docs/data-map.md) |
-| Docker | 启动 SCO、导入样本、创建告警并提供浏览器调度台。[启动脚本](start.sh) |
-| IPM | 在独立的 SCO 数据库中安装完整应用。[可复现的打包脚本](package-ipm.py) |
-| 视频 | 本地交付目录包含新版录屏 `warehouse-walkthrough.mp4`。[最终发运截图](docs/media/warehouse-shipment.png) |
+## 参赛加分项
+
+[英文 README 的 Bonus Table](https://github.com/boanerges1227/Basket-Rescue#bonus-table) 列出了申领项及验证步骤。源码和安装验证对应 v1.4.0。[早班实机演示（英文字幕，3 分 17 秒）](https://github.com/boanerges1227/Basket-Rescue/releases/download/ipm-v1.5.0/holiday-rush-walkthrough-v1.5.0.mp4)使用 v1.5.0 预发布版，展示交货延迟后如何分配库存、选择订单并核对客户签收。
 
 ## 运行首张订单
 

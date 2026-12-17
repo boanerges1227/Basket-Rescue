@@ -1,6 +1,6 @@
 # Basket Rescue
 
-English · [简体中文](README.zh-CN.md)
+English · [简体中文](README.zh-CN.md) · [Bonus Table](https://github.com/boanerges1227/Basket-Rescue#bonus-table) · [Sam’s morning shift (MP4, 3:17, v1.5.0 preview)](https://github.com/boanerges1227/Basket-Rescue/releases/download/ipm-v1.5.0/holiday-rush-walkthrough-v1.5.0.mp4)
 
 **Basket Rescue 1.4.0** traces a purchase ETA revision to the sales orders that need the delayed component. Open **Multi-order rescue** from the command center or forecast, set a freight limit or protect an order, then compare how both strategies allocate the same stock. Expand an order to see what it can use and which other orders compete for it. [Local acceptance](docs/acceptance-1.4.md)
 
@@ -76,24 +76,38 @@ An optional read-only mobile browser check exercises the product selector, custo
 
 The planner ranks by the latest feasible assembly start, higher priority and then order ID. An incomplete recipe leaves all components available for the next order. A repeated event returns the recorded decision. Reusing an event ID with changed inputs or skipping a scenario version is rejected. For alternative synthetic inputs, put the JSON under `data/` and pass its filename after `preview` or `replay`.
 
-## Local release and installation
+## Install the published IPM package
 
-Build and install the IPM package from this checkout in a separate Compose project, or pass a local prebuilt archive. By default its gateway uses port 52903. The installation guide includes separate native and x86-64 commands.
+From the [v1.4.0 source directory](https://github.com/boanerges1227/Basket-Rescue/tree/v1.4.0), run these commands with Docker Compose, curl and Python 3.9+ on a fresh Compose project. The installer starts a separate SCO instance on port 52903, runs `zpm "load /tmp/basket-rescue.tgz"` in namespace `SC` and seeds the sample.
 
 ```sh
-./install-ipm.sh
+curl -fL https://github.com/boanerges1227/Basket-Rescue/releases/download/v1.4.0/basket-rescue-1.4.0.tgz -o basket-rescue-1.4.0.tgz
+./install-ipm.sh ./basket-rescue-1.4.0.tgz
+python3 tests/ipm-sample.py
 ```
 
-[IPM installation guide](docs/ipm.md) · [Local acceptance results](docs/acceptance.md) · [Open Exchange listing draft](docs/open-exchange.md) · [MIT license](LICENSE)
+Look for `BR_IPM_DEMO_OK` and two `PASS` lines before posting any orders. In the [installed lot finder](http://127.0.0.1:52903/basket-rescue/#/lots/PART004), verify that the January 4 lot has 93 eligible units. To build the archive locally instead, run `./install-ipm.sh` without arguments.
 
-### Bonus Table
+[IPM installation guide](docs/ipm.md) · [Local acceptance results](docs/acceptance.md) · [Open Exchange](https://openexchange.intersystems.com/package/Basket-Rescue) · [MIT license](LICENSE)
 
-| Candidate item | Local evidence |
-|---|---|
-| Custom dataset | Four orders share three recipes across two warehouses. [Inputs and field mapping](docs/data-map.md) |
-| Docker | Start SCO, import the samples, create the issue and serve the console. [Startup script](start.sh) |
-| IPM | Install the packaged application in an independent SCO database. [Reproducible package builder](package-ipm.py) |
-| Video | Local release folder includes `warehouse-walkthrough.mp4`. [Final shipment screenshot](docs/media/warehouse-shipment.png) |
+## Bonus Table
+
+A plus sign marks a claim for organizer review under the [Holiday Rush rules](https://community.intersystems.com/post/technology-bonuses-intersystems-programming-contest-holiday-rush-supply-chain). The source links refer to v1.4.0. The video shows the v1.5.0 preview.
+
+| Bonus Title | Proof | Added |
+|---|---|---|
+| Build Your Own Dataset | [Custom purchase delay and order assignments](https://github.com/boanerges1227/Basket-Rescue/blob/v1.4.0/data/rescue-impact.json) · [SCO sample loader](https://github.com/boanerges1227/Basket-Rescue/blob/v1.4.0/src/RescueImpact.cls). In Multi-order rescue, compare how ten units cover BR14-A or BR14-B and BR14-C for the same CNY 20. Protect BR14-A and compare again. | + |
+| Business Intelligence Visualization |  |  |
+| Embedded Python | [BuildFacts in IRIS](https://github.com/boanerges1227/Basket-Rescue/blob/v1.4.0/src/SupplierImport.cls#L113) joins purchase orders, lines, shipments and receipts. After `./start.sh`, run [`./tests/supplier.sh`](https://github.com/boanerges1227/Basket-Rescue/blob/v1.4.0/tests/supplier.sh) or open Supplier performance. Expect 1,006 of 1,267 due orders on time and in full. | + |
+| Docker Container Usage | Run [`./start.sh`](https://github.com/boanerges1227/Basket-Rescue/blob/v1.4.0/start.sh) with [Docker Compose](https://github.com/boanerges1227/Basket-Rescue/blob/v1.4.0/compose.yaml). Follow the [warehouse walkthrough](https://github.com/boanerges1227/Basket-Rescue#five-minute-warehouse-walkthrough) to see why 70 units of PART004 fail the shelf-life rule and the next 93 qualify. | + |
+| IPM Package Deployment | [Published IPM archive](https://github.com/boanerges1227/Basket-Rescue/releases/download/v1.4.0/basket-rescue-1.4.0.tgz) · [Install and verify](https://github.com/boanerges1227/Basket-Rescue#install-the-published-ipm-package). Run `./install-ipm.sh ./basket-rescue-1.4.0.tgz`, then [`python3 tests/ipm-sample.py`](https://github.com/boanerges1227/Basket-Rescue/blob/v1.4.0/tests/ipm-sample.py) on a fresh instance. | + |
+| Online Demo |  |  |
+| Implement an InterSystems Community Idea |  |  |
+| Find a Bug in Supply Chain Orchestrator |  |  |
+| Complete the Survey |  |  |
+| First Article on Developer Community |  |  |
+| Second Article on Developer Community |  |  |
+| Video | [Sam’s morning shift, 3:17 MP4 with English captions](https://github.com/boanerges1227/Basket-Rescue/releases/download/ipm-v1.5.0/holiday-rush-walkthrough-v1.5.0.mp4) · [v1.5.0 preview package](https://github.com/boanerges1227/Basket-Rescue/releases/tag/ipm-v1.5.0). Sam checks a delayed delivery and usable stock, compares three orders competing for ten units and follows the decision to a customer receipt. | + |
 
 ## Run the first order
 
