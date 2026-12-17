@@ -100,6 +100,8 @@ python3 tests/ipm-sample.py
 
 ## 参赛加分项
 
+已向 SCO 官方仓库提交两份可复现的问题报告。[#96](https://github.com/intersystems-community/sco-bug-reports/issues/96) 记录了直接关联仓库的告警缺少国家信息的情况。[#97](https://github.com/intersystems-community/sco-bug-reports/issues/97) 记录了计算运输告警影响金额时输出流出现额外诊断文字的问题。两组样本均在 ARM64 和 x86-64 上复现，测试结束后回滚。2026 年 12 月 17 日已完成官方问卷，主办方可按第 11 题中的项目地址核对。
+
 [英文 README 的 Bonus Table](https://github.com/boanerges1227/Basket-Rescue#bonus-table) 列出了申领项及验证步骤。安装包验证对应 v1.4.0，新增的交互式文档和在线演示对应主干。[早班实机演示（英文字幕，3 分 17 秒）](https://github.com/boanerges1227/Basket-Rescue/releases/download/ipm-v1.5.0/holiday-rush-walkthrough-v1.5.0.mp4)使用 v1.5.0 预发布版，展示交货延迟后如何分配库存、选择订单并核对客户签收。
 
 ## 运行首张订单
