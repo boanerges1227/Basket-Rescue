@@ -6,7 +6,8 @@ This guide connects each [Holiday Rush bonus](https://community.intersystems.com
 
 | Review target | Version | Entry point |
 |---|---|---|
-| Published IPM archive and its sample tests | v1.4.0 | [Installation with checksum](ipm.md#install-the-contest-140-package) |
+| Current IPM archive and its sample tests | v1.6.0 | [Release and SHA-256](https://github.com/boanerges1227/Basket-Rescue/releases/tag/v1.6.0) · [Installation](../README.md#install-the-published-ipm-package) |
+| Earlier clean-install evidence | v1.4.0 | [Historical installation with checksum](ipm.md#install-the-contest-140-package) |
 | API explorer, Tableau builder and public replay | main | [Source build and export](contest-review.md#reproduce-the-review-build) |
 | Recorded morning workflow | ipm-v1.5.0 preview | [YouTube recording](https://youtu.be/nSJodJRw3bY) |
 | Supplier article calculations | d57da39, December 11 sample | [English article](https://community.intersystems.com/post/which-supplier-gets-first-call-look-1510-purchase-orders) |

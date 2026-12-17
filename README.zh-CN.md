@@ -1,10 +1,10 @@
 # Basket Rescue｜节日礼篮交付调度台
 
-**本地 1.6.0** · [决策台使用与本地验收](docs/decision-desk.md)。下方公开链接仍指向此前的版本。
+**Basket Rescue 1.6.0** · [决策台使用与本地验收](docs/decision-desk.md) · [发布包及校验文件](https://github.com/boanerges1227/Basket-Rescue/releases/tag/v1.6.0)。
 
 [English](README.md) · 简体中文 · [YouTube 演示（英文字幕，3 分 17 秒）](https://youtu.be/nSJodJRw3bY)
 
-**Basket Rescue 1.4.0** 可以从一条采购 ETA 变更追到受影响的销售订单。从指挥台或采购预测打开「多单联动救援」，设置运费上限或必保订单，对照两种策略如何分配同一批库存。展开订单可以查看缺口、预计齐套时间以及与哪些订单争用货源。[本地验收记录](docs/acceptance-1.4.md)
+**Basket Rescue** 可以从一条采购 ETA 变更追到受影响的销售订单。从指挥台或采购预测打开「多单联动救援」，设置运费上限或必保订单，对照两种策略如何分配同一批库存。展开订单可以查看缺口、预计齐套时间以及与哪些订单争用货源。[本地验收记录](docs/acceptance-1.4.md)
 
 演练中 BR14-A 需要 10 件，BR14-B 和 BR14-C 各需 5 件。运行 `./dispatch-session.py BR14-B --actor Alex` 可在本地操作员会话保存方案，并进入该单的实时报价。再次打开方案时，可以对照原试算与后来实际产生的发运单和客户签收凭据。
 
@@ -88,11 +88,13 @@ python3 tests/web-lots.py
 
 ## 安装已发布的 IPM 包
 
-在 [v1.4.0 源码目录](https://github.com/boanerges1227/Basket-Rescue/tree/v1.4.0)中使用 Docker Compose、curl 和 Python 3.9+ 运行以下命令。安装脚本默认启动独立的 SCO 实例，在 SC 命名空间执行 `zpm "load /tmp/basket-rescue.tgz"` 并导入样本。
+在 [v1.6.0 源码目录](https://github.com/boanerges1227/Basket-Rescue/tree/v1.6.0)中使用 Docker Compose、curl 和 Python 3.10+ 运行以下命令。安装脚本默认启动独立的 SCO 实例，在 SC 命名空间执行 `zpm "load /tmp/basket-rescue.tgz"` 并导入样本。
 
 ```sh
-curl -fL https://github.com/boanerges1227/Basket-Rescue/releases/download/v1.4.0/basket-rescue-1.4.0.tgz -o basket-rescue-1.4.0.tgz
-./install-ipm.sh ./basket-rescue-1.4.0.tgz
+curl -fL https://github.com/boanerges1227/Basket-Rescue/releases/download/v1.6.0/basket-rescue-1.6.0.tgz -o basket-rescue-1.6.0.tgz
+curl -fL https://github.com/boanerges1227/Basket-Rescue/releases/download/v1.6.0/SHA256SUMS -o SHA256SUMS
+shasum -a 256 -c SHA256SUMS
+./install-ipm.sh ./basket-rescue-1.6.0.tgz
 python3 tests/ipm-sample.py
 ```
 
@@ -104,7 +106,7 @@ python3 tests/ipm-sample.py
 
 已向 SCO 官方仓库提交两份可复现的问题报告。[#96](https://github.com/intersystems-community/sco-bug-reports/issues/96) 记录了直接关联仓库的告警缺少国家信息的情况。[#97](https://github.com/intersystems-community/sco-bug-reports/issues/97) 记录了计算运输告警影响金额时输出流出现额外诊断文字的问题。两组样本均在 ARM64 和 x86-64 上复现，测试结束后回滚。2026 年 12 月 17 日已完成官方问卷，主办方可按第 11 题中的项目地址核对。
 
-[英文 README 的 Bonus Table](https://github.com/boanerges1227/Basket-Rescue#bonus-table) 列出了申领项及验证步骤。安装包验证对应 v1.4.0，新增的交互式文档和在线演示对应主干。[早班实机演示（YouTube，英文字幕，3 分 17 秒）](https://youtu.be/nSJodJRw3bY)（[下载 MP4](https://github.com/boanerges1227/Basket-Rescue/releases/download/ipm-v1.5.0/holiday-rush-walkthrough-v1.5.0.mp4)）使用 v1.5.0 预发布版，展示交货延迟后如何分配库存、选择订单并核对客户签收。
+[英文 README 的 Bonus Table](https://github.com/boanerges1227/Basket-Rescue#bonus-table) 列出了申领项及验证步骤。安装包和在线演示对应 v1.6.0，部分历史验证证据对应 v1.4.0。[早班实机演示（YouTube，英文字幕，3 分 17 秒）](https://youtu.be/nSJodJRw3bY)（[下载 MP4](https://github.com/boanerges1227/Basket-Rescue/releases/download/ipm-v1.5.0/holiday-rush-walkthrough-v1.5.0.mp4)）使用 v1.5.0 预发布版，展示交货延迟后如何分配库存、选择订单并核对客户签收。
 
 [逐项证据与验收指南](docs/contest-evidence.md)汇总了 12 项加分对应的复现操作、预期结果、版本选择和公开文件校验值。[1.4.0 安装指南](docs/ipm.md#install-the-contest-140-package)包含重新验证过的干净环境安装步骤。
 
