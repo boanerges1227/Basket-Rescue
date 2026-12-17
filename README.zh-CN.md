@@ -104,6 +104,8 @@ python3 tests/ipm-sample.py
 
 [英文 README 的 Bonus Table](https://github.com/boanerges1227/Basket-Rescue#bonus-table) 列出了申领项及验证步骤。安装包验证对应 v1.4.0，新增的交互式文档和在线演示对应主干。[早班实机演示（YouTube，英文字幕，3 分 17 秒）](https://youtu.be/nSJodJRw3bY)（[下载 MP4](https://github.com/boanerges1227/Basket-Rescue/releases/download/ipm-v1.5.0/holiday-rush-walkthrough-v1.5.0.mp4)）使用 v1.5.0 预发布版，展示交货延迟后如何分配库存、选择订单并核对客户签收。
 
+[逐项证据与验收指南](docs/contest-evidence.md)汇总了 12 项加分对应的复现操作、预期结果、版本选择和公开文件校验值。[1.4.0 安装指南](docs/ipm.md#install-the-contest-140-package)包含重新验证过的干净环境安装步骤。
+
 ## 运行首张订单
 
 安装 Docker Desktop，或安装 Docker Engine 和 Compose 插件。在项目目录中运行：

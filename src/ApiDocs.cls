@@ -19,7 +19,7 @@ ClassMethod Serve(dispatch As %String) As %Status
     quit $$$OK
 }
 
-/// Translate annotated IRIS routes into OpenAPI operations. 路径参数来自路由，查询参数来自同名方法的注解。
+/// Translate IRIS routes into OpenAPI operations. 路径参数来自路由，查询参数示例来自下面按处理方法维护的提示表。
 ClassMethod Describe(xml As %String) As %String [ Language = python ]
 {
     import json

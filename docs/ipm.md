@@ -2,7 +2,33 @@
 
 The Basket Rescue archive contains the ObjectScript application, browser assets, synthetic inputs, bundled contest data and licenses. It requires Supply Chain Orchestrator and the `SC` namespace.
 
-## Install 1.3.0
+## Install the contest 1.4.0 package
+
+Use the [v1.4.0 source checkout](https://github.com/boanerges1227/Basket-Rescue/tree/v1.4.0) so the installer, supporting weather service and acceptance tests match the archive. Docker Compose must support [`!override`](https://docs.docker.com/reference/compose-file/merge/#replace-value). This acceptance run used Compose 5.7.1. Choose a new project name and an unused loopback port.
+
+```sh
+export COMPOSE_PROJECT_NAME=brcontest-ipm-review
+export BASKET_RESCUE_WEB_PORT=52961
+curl -fL https://github.com/boanerges1227/Basket-Rescue/releases/download/v1.4.0/basket-rescue-1.4.0.tgz -o basket-rescue-1.4.0.tgz
+printf '%s  %s\n' 092faa396d9f5b830ac8580a75f2261dbb96dd77bb06eebfabc556a44df93475 basket-rescue-1.4.0.tgz | shasum -a 256 -c -
+./install-ipm.sh ./basket-rescue-1.4.0.tgz
+python3 tests/ipm-sample.py
+./tests/supplier.sh
+```
+
+Expect `BR_IPM_DEMO_OK`, two `PASS` lines from the sample check, and `BR_SUPPLIER_OK`. Open `http://127.0.0.1:52961/basket-rescue/`. The IPM Compose override gives SCO only its durable data volume, with no host application-source mount. The package supplies its classes, web assets and sample inputs.
+
+On December 17, 2026, these commands passed against the public archive in newly created volumes on ARM64 SCO CE 2026.1-1.7.3 / IRIS 2026.1 build 234U. [Evidence and version selection](contest-evidence.md)
+
+Stop this review instance while preserving its data when finished.
+
+```sh
+docker compose -f compose.yaml -f compose.ipm.yaml stop
+```
+
+The API explorer and Tableau export were added on main after v1.4.0. Use the current source instructions in the [review guide](contest-review.md) to examine those features. The video identifies its separate v1.5.0 preview version.
+
+## Install the historical 1.3.0 package
 
 From the matching checkout run `./install-ipm.sh /path/to/basket-rescue-1.3.0.tgz`, or omit the filename to build locally. Use `COMPOSE_PROJECT_NAME` and `BASKET_RESCUE_WEB_PORT` to select a dedicated project and free loopback port. The root URL now opens the rescue command center. Each order URL contains the selected order ID. The archive includes the browser assets, training-independent forecast replay, case history and ETA observation classes. [1.3 acceptance](acceptance-1.3.md)
 
