@@ -63,6 +63,7 @@
       return spec;
     }
     if (route === './lots/next') return lot(q);
+    if (route === './sales.json') return load('sales');
     if (route === './rescue') return rescue(q);
     if (route === './forecast-data') return load('forecast');
     if (route === './suppliers') {

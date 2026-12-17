@@ -243,6 +243,7 @@
         const response = await window.readSample('./rescue-decisions',{method:'POST',headers:{'Content-Type':'application/json','X-Basket-Rescue':'dispatch'},body:JSON.stringify(payload)});
         if (!root.isConnected || version !== sequence) return;
         if (response.status === 409) {
+          results.replaceChildren();
           status.replaceChildren(el('span','Inputs changed. Run the comparison again.'),' ',button('Recalculate plans',refresh));
           return;
         }
@@ -269,7 +270,8 @@
       version.append(el('span',benchmark ? 'Ten-order benchmark' : 'SCO rehearsal'),' · ',el('span','Input version'),' ',ref(preview.version));
       if (decision) version.append(' · ',el('span','Decision number'),' ',ref(decision.id));
       title.append(version);
-      results.replaceChildren(impactPanel(preview.impact));
+      // 展示同一快照的差异与决策台，不在这里写入业务状态。
+      results.replaceChildren(window.RescueDesk(preview,decision,model,refresh),impactPanel(preview.impact));
       if (decision) results.append(facts([['Saved by',decision.actor],['Saved at (UTC)',decision.savedUTC]]), link('New comparison','#/rescue'));
       const stock = panel('Shared supply'), chips = el('div',null,'res-chips');
       const pools = new Map(), highlighted = [];

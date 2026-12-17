@@ -410,7 +410,7 @@
     try { orderKey=decodeURIComponent(id||''); } catch { main.innerHTML=missing('Invalid link.'); return; }
     document.querySelectorAll('nav a').forEach(a=>a.removeAttribute('aria-current'));
     const showLots = section==='lots' || (section==='risks' && orderKey==='lots');
-    const currentTab = document.querySelector(['command','rescue'].includes(section)?'#command-nav':section==='forecast'?'#forecast-nav':showLots?'#lot-nav':['warehouse','suppliers'].includes(section)?'#warehouse-nav':section==='records'?'#record-nav':'#risk-nav');
+    const currentTab = document.querySelector(section==='rescue'?'#desk-nav':section==='command'?'#command-nav':section==='forecast'?'#forecast-nav':showLots?'#lot-nav':['warehouse','suppliers'].includes(section)?'#warehouse-nav':section==='records'?'#record-nav':'#risk-nav');
     currentTab.setAttribute('aria-current','page');
     // On narrow screens scroll only the navigation strip to reveal the active tab.
     const nav = currentTab.parentElement;

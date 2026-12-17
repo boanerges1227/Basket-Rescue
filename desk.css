@@ -1,0 +1,53 @@
+/* 决策台继承指挥台配色，数值和凭据使用等宽字体。 */
+.dd { background:var(--rc-paper); border-radius:13px; border:1px solid #35526a; margin:14px 0; overflow-wrap:anywhere; }
+.dd-tabs { display:flex; flex-wrap:wrap; border-bottom:1px solid var(--rc-line); gap:4px; padding:9px; background:#101e30; border-radius:13px 13px 0 0; }
+.rc-console .dd-tabs button { flex:1 0 auto; font-size:14px; background:transparent; color:#bfd1e5; border:1px solid transparent; padding:10px 9px; }
+.rc-console .dd-tabs button:hover { background:#1f3043; }
+.rc-console .dd-tabs [aria-pressed=true] { color:#91f4e1; background:#173d42; border-color:#336967; }
+.dd-body { padding:20px; }
+.dd .dd-bar { display:flex; align-items:center; flex-wrap:wrap; gap:10px; margin:10px 0; }
+.dd-body > .dd-bar:first-child {margin-top:0}
+.dd .dd-bar h2 { flex:1 1 220px; margin:0; }
+.dd .dd-bar > * { min-width:0; max-width:100%; }
+.dd .dd-bar label { display:flex; flex-direction:column; gap:5px; align-items:flex-start; }
+.dd .dd-bar label:has(input[type=checkbox]) {flex-direction:row-reverse; align-items:center; padding:6px 9px; background:#1f3348; border-radius:6px}
+.dd .dd-bar input {max-width:100%; width:160px}
+.dd .dd-bar input[type=number] {width:104px}
+.dd .dd-bar input[type=checkbox] {width:auto; accent-color:var(--rc-cyan)}
+.dd .dd-bar #ask {width:min(420px,70vw)}
+.dd .dd-bar button {padding:9px 12px;}
+.dd .dd-stats {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(190px,100%),1fr)); gap:10px; margin:15px 0}
+.dd-stat { padding:15px; background:#101d2f; border:1px solid #2e4158; border-radius:9px; min-width:0; }
+.dd-stat small { color:var(--rc-muted); display:block; margin-bottom:8px; font-size:13px; }
+.dd-stat strong {font:600 17px/1.45 var(--rc-mono); color:#e6f3ff}
+.dd-stat.good {background:#0f3036; border-color:#2a605e}
+.dd-stat.bad {background:#32252e; border-color:#593742}
+.dd .dd-good,.dd-stat.good strong {color:var(--rc-cyan)}
+.dd .dd-bad,.dd-stat.bad strong {color:var(--rc-coral)}
+.dd .dd-note {color:#b9cbe0; font-size:13px; line-height:1.65; margin:5px 0}
+.dd details {padding:10px 2px; border-top:1px solid var(--rc-line); margin-top:9px;}
+.dd summary {color:#b5dbf9; cursor:pointer; font-size:14px;}
+.dd details[open] > summary {margin-bottom:12px}
+.dd textarea {background:#0e1c2b; border:1px solid #3d536b; border-radius:6px; padding:12px; color:var(--rc-main)}
+.dd-printed {display:none}
+.dd-sheet .dd-bar {border-bottom:1px solid var(--rc-line); padding:8px 0}
+@media(max-width:620px) {
+ .dd-body {padding:12px}
+ .dd .dd-stats {grid-template-columns:1fr 1fr}
+ .dd-stat {padding:10px}
+ .dd-stat strong {font-size:14px}
+ .dd .dd-bar label {max-width:100%}
+ .dd-tabs {display:grid;grid-template-columns:1fr 1fr}
+ .dd .dd-tabs button {min-width:0; padding:7px 3px; font-size:13px}
+}
+@media print {
+ @page {size:A4; margin:15mm}
+ html:has(.dd-sheet) {background:white!important;color-scheme:light}
+ body:has(.dd-sheet) :is(header,.demo-bar,.dd-tabs,.res-controls,.rc-heading,.res-status,.res-panel,.res-grid,.res-operator),
+ body:has(.dd-sheet) .dd-body > :not(.dd-sheet),
+ body:has(.dd-sheet) [data-version] > :not(.dd) {display:none!important}
+ body:has(.dd-sheet),body:has(.dd-sheet) * {background:white!important;color:#17202e!important;box-shadow:none!important;border-color:#c9d4df!important}
+ body:has(.dd-sheet) :is(main,.dd,.dd-body,.res-screen) {margin:0;padding:0;border:none;width:100%}
+ .dd-sheet .dd-bar {break-inside:avoid; font-size:10pt}
+ .dd-printed {display:block;white-space:pre-wrap}
+}
