@@ -29,10 +29,14 @@ def workbook():
     assert len(sheets)==2
     for sheet in sheets:
         window = tree.find(f"windows/window[@name='{sheet.get('name')}']")
-        filters = {c.get('column') for c in window.findall(".//card[@type='filter']")}
+        filters = {c.get('param') for c in window.findall(".//card[@type='filter']")}
         assert filters == {'[sco].[none:Supplier:nk]', '[sco].[none:Outcome:nk]'}
+        # 控件必须指向工作表真实筛选器，防止文件能打开但筛选控件消失。
+        bound = {f.get('column'): f.find('groupfilter') for f in sheet.findall('table/view/filter')}
+        assert set(bound) == filters
+        assert bound['[sco].[none:Supplier:nk]'].get('function') == 'level-members'
     assert '[none:Purchase:nk]' in sheets[1].findtext('table/rows')
-    status = json.loads(sheets[1].find('.//filter/groupfilter').get('member'))
+    status = json.loads(sheets[1].find(".//filter[@column='[sco].[none:Outcome:nk]']/groupfilter").get('member'))
     assert status == 'outstanding'
     assert len(rows) == len({r['Purchase'] for r in rows}) == 1510
     summary = projection('suppliers')

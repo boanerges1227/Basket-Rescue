@@ -29,6 +29,17 @@ After running `./start.sh` from main, open [the live explorer](http://127.0.0.1:
 
 [Export code](../demo/export.py) reads the running SCO supplier projection, built from native orders, lines, shipments and receipts. [Workbook builder](../tableau/build.py) packages one row per order and the view definitions. Refresh by exporting and rebuilding. This is a snapshot connection.
 
+### Native Reader acceptance — December 17, 2026
+
+Verified in Tableau Reader 2026.3 on Apple silicon after registration:
+
+- Both worksheets open from the packaged workbook without a database connection.
+- Supplier performance shows 24 supplier/outcome groups and 1,510 orders. Selecting SUP-0002 reduces the view to four groups and 259 orders.
+- Follow up starts with 32 outstanding orders. Selecting SUP-0003 reduces the detail to eight purchase rows. Changing Outcome to on-time shows 178 rows; restoring outstanding returns eight.
+- The exported order IDs and counts for all 24 groups match the SCO supplier projections in `python3 tests/review-assets.py`. This automated comparison supplements the native interaction check.
+
+Use the **Window** menu or the bottom tabs to switch worksheets. The right-hand Supplier and Outcome controls are single-value dropdowns; use **(All)** to clear a filter. Long purchase IDs may be shortened visually at the default column width; the packaged CSV retains each complete ID.
+
 ## Reproduce the review build
 
 Use a **fresh** sample instance and run the following from the main branch with Docker Compose and Python 3.10+. Existing installations with posted actions are unsuitable for a public export.

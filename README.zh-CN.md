@@ -13,7 +13,7 @@
 [进入只读演示](https://boanerges1227.github.io/Basket-Rescue/#/rescue)，无需登录。将运费上限从 19 元改为 20 元，再指定必保 BR14-A，观察推荐方案如何变化。演示使用 SCO 样本快照，库存过账和客户签收仅在本地操作员会话中开放。
 
 - [交互式 API 查询](https://boanerges1227.github.io/Basket-Rescue/docs.html) 实现了 [DPI-I-767](https://ideas.intersystems.com/ideas/DPI-I-767)。输入 PART004 查看临期批次和可用数量。从主干运行 `./start.sh` 后可在[本机接口页](http://127.0.0.1:52873/basket-rescue/docs)查询实时 SCO 数据。
-- [下载 Tableau 工作簿](https://boanerges1227.github.io/Basket-Rescue/BasketRescue.twbx)。第二张工作表按供应商筛选未齐套采购单。SUP-0003 有 8 张，SUP-0001 有 4 张。可与[供应商明细](https://boanerges1227.github.io/Basket-Rescue/#/suppliers)核对。
+- [下载 Tableau 工作簿](https://boanerges1227.github.io/Basket-Rescue/BasketRescue.twbx)。第二张工作表按供应商筛选未齐套采购单。SUP-0003 有 8 张，SUP-0001 有 4 张。可与[供应商明细](https://boanerges1227.github.io/Basket-Rescue/#/suppliers)核对。 已在 Mac Tableau Reader 中验证供应商与交付状态筛选，BI 加分已加入英文 [Bonus Table](README.md#bonus-table)，等待主办方核定。
 - [验证步骤及数据来源](https://github.com/boanerges1227/Basket-Rescue/blob/main/docs/contest-review.md)。已发布的 v1.4.0 归档不含新增接口页。
 
 ## 先试一张订单

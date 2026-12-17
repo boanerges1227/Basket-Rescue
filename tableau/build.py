@@ -41,9 +41,15 @@ def sheet(book, title, dimensions, detail):
     view = add(table,'view')
     add(add(view,'datasources'),'datasource',caption='SCO purchases',name='sco')
     columns(add(view,'datasource-dependencies',datasource='sco'),True)
-    if detail:
-        item = add(view,'filter',column=ref('Outcome'),**{'class':'categorical'})
-        add(item,'groupfilter',function='member',level=ref('Outcome').split('.')[1],member='"outstanding"')
+    # 每张工作表明确绑定筛选维度；明细页默认只显示已到期未收货的采购单。
+    for field in ['Supplier', 'Outcome']:
+        item = add(view, 'filter', column=ref(field), **{'class': 'categorical'})
+        attrs = {'level': ref(field).split('.')[1], 'user:ui-marker': 'enumerate'}
+        if detail and field == 'Outcome':
+            attrs.update(function='member', member='"outstanding"', **{'user:ui-enumeration': 'inclusive'})
+        else:
+            attrs.update(function='level-members', **{'user:ui-enumeration': 'all'})
+        add(item, 'groupfilter', **attrs)
 
     add(view,'aggregation',value='true')
     add(table,'style')
@@ -62,7 +68,7 @@ def sheet(book, title, dimensions, detail):
     add(top,'card',type='title')
     right = add(add(cards,'edge',name='right'),'strip',size='192')
     for f in ['Supplier','Outcome']:
-        add(right,'card',type='filter',column=ref(f),mode='checkdropdown')
+        add(right,'card',type='filter',param=ref(f),mode='dropdown')
     add(right,'card',type='color',column=ref('Outcome'))
 
 
