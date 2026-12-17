@@ -7,6 +7,10 @@ Parameter UseSession As %Integer = 0;
 XData UrlMap
 {
 <Routes>
+  <Route Url="/docs" Method="GET" Call="Docs"/>
+  <Route Url="/docs.js" Method="GET" Call="DocsScript"/>
+  <Route Url="/docs.css" Method="GET" Call="DocsStyle"/>
+  <Route Url="/openapi.json" Method="GET" Call="OpenAPI"/>
   <Route Url="/" Method="GET" Call="Index"/>
   <Route Url="/i18n.js" Method="GET" Call="LanguageScript"/>
   <Route Url="/i18n-command.js" Method="GET" Call="CommandLanguage"/>
@@ -31,6 +35,15 @@ XData UrlMap
   <Route Url="/data" Method="GET" Call="Data"/>
 </Routes>
 }
+
+/// Serve the explorer with the console CSP. 复用工作台的安全策略和双语资源。
+ClassMethod Docs() As %Status { quit ..Asset("docs.html","text/html; charset=utf-8") }
+/// Load the interactive client. 加载交互式接口工具。
+ClassMethod DocsScript() As %Status { quit ..Asset("docs.js","application/javascript; charset=utf-8") }
+/// Load explorer styles. 加载操作面板样式。
+ClassMethod DocsStyle() As %Status { quit ..Asset("docs.css","text/css; charset=utf-8") }
+/// Resolve this dispatch class dynamically. 使用当前调度类获取最新接口定义。
+ClassMethod OpenAPI() As %Status { quit ##class(BasketRescue.ApiDocs).Serve(..%ClassName(1)) }
 
 /// Stream UTF-8 assets unchanged to avoid a second CSP character conversion.
 ClassMethod Asset(name As %String, mime As %String) As %Status [ Private ]

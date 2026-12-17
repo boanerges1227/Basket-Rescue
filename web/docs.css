@@ -1,0 +1,12 @@
+.explorer {display:grid;grid-template-columns:minmax(220px,29%) minmax(0,1fr);gap:22px;align-items:start}
+#routes {display:grid;gap:7px}
+#routes button {display:grid;gap:5px;background:var(--control);border:1px solid var(--border);color:var(--ink);padding:13px;border-radius:10px;text-align:left;cursor:pointer}
+#routes button[aria-pressed=true] {border-color:var(--teal);background:#113538}
+.explorer code,.explorer pre {font:13px/1.6 var(--rc-mono);overflow-wrap:anywhere;white-space:pre-wrap;color:var(--teal)}
+.explorer pre {padding:14px;background:var(--bg);max-height:480px;overflow:auto;color:var(--ink);border-radius:8px}
+.explorer pre:empty {display:none}
+#fields {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:14px;margin:20px 0}
+#fields label {display:grid;gap:6px;color:var(--muted)}
+#fields input {font-size:16px;min-width:0;padding:10px;color:var(--ink);background:var(--bg);border:1px solid var(--control-border);border-radius:6px}
+#answer {font-size:18px;color:var(--rc-amber);overflow-wrap:anywhere}
+@media(max-width:720px){.explorer{grid-template-columns:minmax(0,1fr)}#routes{display:flex;overflow-x:auto}#routes button{min-width:185px}}

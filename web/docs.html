@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Basket Rescue · API Explorer</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="./styles.css">
+  <link rel="stylesheet" href="./docs.css">
+  <script defer src="./i18n.js"></script>
+  <script defer src="./docs.js"></script>
+</head>
+<body>
+  <header><div class="bar">
+    <a class="brand" href="./"><span class="mark">▤</span> Basket Rescue</a>
+    <nav><a href="./#/warehouse">Warehouse</a><a href="./openapi.json">OpenAPI 3.0</a></nav>
+    <div class="header-tools"><div class="language-picker" data-language-picker role="group" aria-label="Language">
+      <button data-language="zh-CN" translate="no">中文</button><button data-language="en" translate="no">English</button>
+    </div></div>
+  </div></header>
+  <main>
+    <h1>Warehouse API explorer</h1>
+    <p id="source">Read-only · SCO / SC</p>
+    <div class="explorer">
+      <aside id="routes" aria-label="API"></aside>
+      <section class="panel pad">
+        <h2 id="title"></h2>
+        <code id="url"></code>
+        <form><div id="fields"></div><button class="btn primary" type="submit" disabled>Run query</button></form>
+        <p role="status"></p>
+        <div id="answer"></div>
+        <pre translate="no" tabindex="0"></pre>
+      </section>
+    </div>
+  </main>
+</body>
+</html>

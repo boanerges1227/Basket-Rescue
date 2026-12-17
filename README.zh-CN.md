@@ -8,6 +8,14 @@
 
 右上角的 **中文 / English** 可以随时切换语言。首次打开按浏览器偏好显示；切换后会记住选择，并保留当前订单、筛选和已编辑的草稿。采购预测 CSV 沿用原有英文字段，便于程序导入。
 
+## 在线试用
+
+[进入只读演示](https://boanerges1227.github.io/Basket-Rescue/#/rescue)，无需登录。将运费上限从 19 元改为 20 元，再指定必保 BR14-A，观察推荐方案如何变化。演示使用 SCO 样本快照，库存过账和客户签收仅在本地操作员会话中开放。
+
+- [交互式 API 查询](https://boanerges1227.github.io/Basket-Rescue/docs.html) 实现了 [DPI-I-767](https://ideas.intersystems.com/ideas/DPI-I-767)。输入 PART004 查看临期批次和可用数量。从主干运行 `./start.sh` 后可在[本机接口页](http://127.0.0.1:52873/basket-rescue/docs)查询实时 SCO 数据。
+- [下载 Tableau 工作簿](https://boanerges1227.github.io/Basket-Rescue/BasketRescue.twbx)。第二张工作表按供应商筛选未齐套采购单。SUP-0003 有 8 张，SUP-0001 有 4 张。可与[供应商明细](https://boanerges1227.github.io/Basket-Rescue/#/suppliers)核对。
+- [验证步骤及数据来源](https://github.com/boanerges1227/Basket-Rescue/blob/main/docs/contest-review.md)。已发布的 v1.4.0 归档不含新增接口页。
+
 ## 先试一张订单
 
 运行 `./start.sh`，打开[订单指挥台](http://127.0.0.1:52873/basket-rescue/#/command/BR-LOT-001)。将到仓时间从 15:00 拖到 15:40，30 分钟的装配会让订单从提前 30 分钟变为晚 10 分钟。右侧能查到为什么 713 件账面库存中只有 233 件符合装配条件。[指挥台截图](docs/media/rescue-command.png)
@@ -92,7 +100,7 @@ python3 tests/ipm-sample.py
 
 ## 参赛加分项
 
-[英文 README 的 Bonus Table](https://github.com/boanerges1227/Basket-Rescue#bonus-table) 列出了申领项及验证步骤。源码和安装验证对应 v1.4.0。[早班实机演示（英文字幕，3 分 17 秒）](https://github.com/boanerges1227/Basket-Rescue/releases/download/ipm-v1.5.0/holiday-rush-walkthrough-v1.5.0.mp4)使用 v1.5.0 预发布版，展示交货延迟后如何分配库存、选择订单并核对客户签收。
+[英文 README 的 Bonus Table](https://github.com/boanerges1227/Basket-Rescue#bonus-table) 列出了申领项及验证步骤。安装包验证对应 v1.4.0，新增的交互式文档和在线演示对应主干。[早班实机演示（英文字幕，3 分 17 秒）](https://github.com/boanerges1227/Basket-Rescue/releases/download/ipm-v1.5.0/holiday-rush-walkthrough-v1.5.0.mp4)使用 v1.5.0 预发布版，展示交货延迟后如何分配库存、选择订单并核对客户签收。
 
 ## 运行首张订单
 
