@@ -1,6 +1,6 @@
 # Basket Rescue｜节日礼篮交付调度台
 
-[English](README.md) · 简体中文
+[English](README.md) · 简体中文 · [YouTube 演示（英文字幕，3 分 17 秒）](https://youtu.be/nSJodJRw3bY)
 
 **Basket Rescue 1.4.0** 可以从一条采购 ETA 变更追到受影响的销售订单。从指挥台或采购预测打开「多单联动救援」，设置运费上限或必保订单，对照两种策略如何分配同一批库存。展开订单可以查看缺口、预计齐套时间以及与哪些订单争用货源。[本地验收记录](docs/acceptance-1.4.md)
 
@@ -102,7 +102,7 @@ python3 tests/ipm-sample.py
 
 已向 SCO 官方仓库提交两份可复现的问题报告。[#96](https://github.com/intersystems-community/sco-bug-reports/issues/96) 记录了直接关联仓库的告警缺少国家信息的情况。[#97](https://github.com/intersystems-community/sco-bug-reports/issues/97) 记录了计算运输告警影响金额时输出流出现额外诊断文字的问题。两组样本均在 ARM64 和 x86-64 上复现，测试结束后回滚。2026 年 12 月 17 日已完成官方问卷，主办方可按第 11 题中的项目地址核对。
 
-[英文 README 的 Bonus Table](https://github.com/boanerges1227/Basket-Rescue#bonus-table) 列出了申领项及验证步骤。安装包验证对应 v1.4.0，新增的交互式文档和在线演示对应主干。[早班实机演示（英文字幕，3 分 17 秒）](https://github.com/boanerges1227/Basket-Rescue/releases/download/ipm-v1.5.0/holiday-rush-walkthrough-v1.5.0.mp4)使用 v1.5.0 预发布版，展示交货延迟后如何分配库存、选择订单并核对客户签收。
+[英文 README 的 Bonus Table](https://github.com/boanerges1227/Basket-Rescue#bonus-table) 列出了申领项及验证步骤。安装包验证对应 v1.4.0，新增的交互式文档和在线演示对应主干。[早班实机演示（YouTube，英文字幕，3 分 17 秒）](https://youtu.be/nSJodJRw3bY)（[下载 MP4](https://github.com/boanerges1227/Basket-Rescue/releases/download/ipm-v1.5.0/holiday-rush-walkthrough-v1.5.0.mp4)）使用 v1.5.0 预发布版，展示交货延迟后如何分配库存、选择订单并核对客户签收。
 
 ## 运行首张订单
 

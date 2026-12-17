@@ -1,6 +1,6 @@
 # Basket Rescue
 
-English · [简体中文](README.zh-CN.md) · [Online demo](https://boanerges1227.github.io/Basket-Rescue/#/rescue) · [Bonus Table](https://github.com/boanerges1227/Basket-Rescue#bonus-table) · [Sam’s morning shift (MP4, 3:17, v1.5.0 preview)](https://github.com/boanerges1227/Basket-Rescue/releases/download/ipm-v1.5.0/holiday-rush-walkthrough-v1.5.0.mp4)
+English · [简体中文](README.zh-CN.md) · [Online demo](https://boanerges1227.github.io/Basket-Rescue/#/rescue) · [Bonus Table](https://github.com/boanerges1227/Basket-Rescue#bonus-table) · [Watch the demo on YouTube (3:17, English captions, v1.5.0 preview)](https://youtu.be/nSJodJRw3bY) · [Download MP4](https://github.com/boanerges1227/Basket-Rescue/releases/download/ipm-v1.5.0/holiday-rush-walkthrough-v1.5.0.mp4)
 
 **Basket Rescue 1.4.0** traces a purchase ETA revision to the sales orders that need the delayed component. Open **Multi-order rescue** from the command center or forecast, set a freight limit or protect an order, then compare how both strategies allocate the same stock. Expand an order to see what it can use and which other orders compete for it. [Local acceptance](docs/acceptance-1.4.md)
 
@@ -113,7 +113,7 @@ A plus sign marks a claim for organizer review under the [Holiday Rush rules](ht
 | Complete the Survey | Submitted the [SCO participant questionnaire](https://forms.cloud.microsoft/r/AGuRKF5Jpn) on December 17, 2026. Microsoft Forms confirmed submission. Organizers can match the response by the [Basket Rescue project URL](https://openexchange.intersystems.com/package/Basket-Rescue) in question 11. | + |
 | First Article on Developer Community |  |  |
 | Second Article on Developer Community |  |  |
-| Video | [Sam’s morning shift, 3:17 MP4 with English captions](https://github.com/boanerges1227/Basket-Rescue/releases/download/ipm-v1.5.0/holiday-rush-walkthrough-v1.5.0.mp4) · [v1.5.0 preview package](https://github.com/boanerges1227/Basket-Rescue/releases/tag/ipm-v1.5.0). Sam checks a delayed delivery and usable stock, compares three orders competing for ten units and follows the decision to a customer receipt. | + |
+| Video | [Watch Sam’s morning shift on YouTube (3:17, English captions)](https://youtu.be/nSJodJRw3bY) · [Download MP4](https://github.com/boanerges1227/Basket-Rescue/releases/download/ipm-v1.5.0/holiday-rush-walkthrough-v1.5.0.mp4) · [v1.5.0 preview package](https://github.com/boanerges1227/Basket-Rescue/releases/tag/ipm-v1.5.0). Sam checks a delayed delivery and usable stock, compares three orders competing for ten units and follows the decision to a customer receipt. | + |
 
 ## Run the first order
 
