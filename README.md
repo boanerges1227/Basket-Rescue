@@ -6,6 +6,8 @@
 
 Check the nine overdue shipment lines first. The two-part view is read-only. Export a BR18 review file or a bilingual handover.
 
+[▶ Watch Basket Rescue 1.8.0 on YouTube · 165 orders, two shortages, who waits? (1:36, English captions)](https://youtu.be/JcWhilyyotQ)
+
 [Two-part walkthrough](https://github.com/boanerges1227/Basket-Rescue/blob/v1.8.0/docs/dual-coverage.md) · [Download v1.8.0](https://github.com/boanerges1227/Basket-Rescue/releases/tag/v1.8.0)
 
 ## December 11 · 104 → 108 orders, zero displaced
@@ -158,7 +160,7 @@ A plus sign marks a claim for organizer review under the [Holiday Rush rules](ht
 | Complete the Survey | Submitted the [SCO participant questionnaire](https://forms.cloud.microsoft/r/AGuRKF5Jpn) on December 17, 2026. Microsoft Forms confirmed submission. Organizers can match the response by the [Basket Rescue project URL](https://openexchange.intersystems.com/package/Basket-Rescue) in question 11. | + |
 | First Article on Developer Community | [Which Supplier Gets the First Call? A Look at 1,510 Purchase Orders](https://community.intersystems.com/post/which-supplier-gets-first-call-look-1510-purchase-orders). Published on Developer Community. Uses SCO purchase orders and receipts to explain on-time, in-full measurement, split deliveries and a supplier follow-up queue, with Embedded Python, SQL and application screenshots. | + |
 | Second Article on Developer Community | [Chinese translation of the supplier follow-up article](https://cn.community.intersystems.com/post/%E5%93%AA%E4%B8%AA%E4%BE%9B%E5%BA%94%E5%95%86%E5%85%88%E6%8E%A5%E5%88%B0%E7%94%B5%E8%AF%9D%EF%BC%9F%E6%9F%A5%E7%9C%8B1510%E4%BB%BD%E9%87%87%E8%B4%AD%E8%AE%A2%E5%8D%95). Chinese translation of the first article, covering SCO supplier performance, split deliveries and follow-up priorities. | + |
-| Video | [Watch Sam’s morning shift on YouTube (3:17, English captions)](https://youtu.be/nSJodJRw3bY) · [Download MP4](https://github.com/boanerges1227/Basket-Rescue/releases/download/ipm-v1.5.0/holiday-rush-walkthrough-v1.5.0.mp4) · [v1.5.0 preview package](https://github.com/boanerges1227/Basket-Rescue/releases/tag/ipm-v1.5.0). Sam checks a delayed delivery and usable stock, compares three orders competing for ten units and follows the decision to a customer receipt. [Timestamped walkthrough](https://github.com/boanerges1227/Basket-Rescue/blob/main/docs/contest-evidence.md#video-navigation). | + |
+| Video | [v1.8.0 demo on YouTube (1:36, English captions)](https://youtu.be/JcWhilyyotQ) · [Compare routes at 0:22](https://youtu.be/JcWhilyyotQ?t=22) · [Check receipts at 0:52](https://youtu.be/JcWhilyyotQ?t=52). [Earlier v1.5.0 walkthrough on YouTube (3:17, English captions)](https://youtu.be/nSJodJRw3bY) · [Download MP4](https://github.com/boanerges1227/Basket-Rescue/releases/download/ipm-v1.5.0/holiday-rush-walkthrough-v1.5.0.mp4) · [v1.5.0 preview package](https://github.com/boanerges1227/Basket-Rescue/releases/tag/ipm-v1.5.0). Sam checks a delayed delivery and usable stock, compares three orders competing for ten units and follows the decision to a customer receipt. [Timestamped walkthrough](https://github.com/boanerges1227/Basket-Rescue/blob/main/docs/contest-evidence.md#video-navigation). | + |
 
 ## Run the first order
 

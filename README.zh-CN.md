@@ -6,6 +6,8 @@
 
 展开两种物料的在途明细，优先核实 9 条已过 ETA 的记录。双料只读，支持导出 BR18 复核清单与双语交班摘要。
 
+[▶ 观看 1.8.0 演示 · 165 单只能配齐 164 单，哪一单该等？（YouTube，1 分 36 秒，英文字幕）](https://youtu.be/JcWhilyyotQ)
+
 [双料操作指南](https://github.com/boanerges1227/Basket-Rescue/blob/v1.8.0/docs/dual-coverage.md) · [下载 v1.8.0](https://github.com/boanerges1227/Basket-Rescue/releases/tag/v1.8.0)
 
 ## 12 月 11 日 · 补 5 包，多配齐 4 单，原有 104 单全部保留
@@ -147,7 +149,7 @@ python3 tests/ipm-sample.py
 
 已向 SCO 官方仓库提交两份可复现的问题报告。[#96](https://github.com/intersystems-community/sco-bug-reports/issues/96) 记录了直接关联仓库的告警缺少国家信息的情况。[#97](https://github.com/intersystems-community/sco-bug-reports/issues/97) 记录了计算运输告警影响金额时输出流出现额外诊断文字的问题。两组样本均在 ARM64 和 x86-64 上复现，测试结束后回滚。2026 年 12 月 17 日已完成官方问卷，主办方可按第 11 题中的项目地址核对。
 
-[英文 README 的 Bonus Table](https://github.com/boanerges1227/Basket-Rescue#bonus-table) 列出了申领项及验证步骤。安装包和在线演示均为 v1.8.0，部分历史验证证据对应 v1.4.0。[早班实机演示（YouTube，英文字幕，3 分 17 秒）](https://youtu.be/nSJodJRw3bY)（[下载 MP4](https://github.com/boanerges1227/Basket-Rescue/releases/download/ipm-v1.5.0/holiday-rush-walkthrough-v1.5.0.mp4)）使用 v1.5.0 预发布版，展示交货延迟后如何分配库存、选择订单并核对客户签收。
+[英文 README 的 Bonus Table](https://github.com/boanerges1227/Basket-Rescue#bonus-table) 列出了申领项及验证步骤。安装包和在线演示均为 v1.8.0，部分历史验证证据对应 v1.4.0。[1.8.0 双料补货演示](https://youtu.be/JcWhilyyotQ)展示两条路线、必保订单、在途核查和交班导出。[早班实机演示（YouTube，英文字幕，3 分 17 秒）](https://youtu.be/nSJodJRw3bY)（[下载 MP4](https://github.com/boanerges1227/Basket-Rescue/releases/download/ipm-v1.5.0/holiday-rush-walkthrough-v1.5.0.mp4)）使用 v1.5.0 预发布版，展示交货延迟后如何分配库存、选择订单并核对客户签收。
 
 [逐项证据与验收指南](docs/contest-evidence.md)汇总了 12 项加分对应的复现操作、预期结果、版本选择和公开文件校验值。[1.4.0 安装指南](docs/ipm.md#install-the-contest-140-package)包含重新验证过的干净环境安装步骤。
 
