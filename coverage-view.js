@@ -33,12 +33,12 @@
   const unit=n=>n+L(n===1?' unit':' units',' 件');
   const components=values=>Object.entries(values).map(([sku,n])=>sku+' × '+n).join('  ·  ');
   const defaults=()=>({basis:'requested',packDay:'2026-12-11',target:108,maxLoss:0,pinnedIds:[],heldIds:[],
-    extra:0,promise:0,mode:'accepted',plan:'C',filter:'changed',search:'',expanded:new Set(),question:'',answer:null,downloaded:''});
+    supplies:{},route:0,showReceipts:false,extra:0,promise:0,mode:'accepted',plan:'C',filter:'changed',search:'',expanded:new Set(),question:'',answer:null,downloaded:''});
 
   // 保持页面状态与业务快照同生命周期。切换语言不重放操作或重新获取订单。
   window.showCoverage=async function(root,model){
     root.classList.add('cv');root.translate=false;
-    let snapshot,s=defaults(),revision=0;
+    let snapshot,inbound,s=defaults(),revision=0;
     const review=model.coverageReview?window.coverageReviews(model,{h,L,button,field}):null;
     root.append(note(L('Reading sales and lot evidence…','正在读取订单和批次…')));
     try{
@@ -48,6 +48,12 @@
     }catch{
       root.replaceChildren(button('',L('Retry sales audit','重新读取销售对账'),()=>window.showCoverage(root,model)));return;
     }
+    // 采购投影故障不阻断销售试算，同时保留明确的核对失败提示。
+    try{
+      const r=await window.readSample('./inbound.json',{cache:'no-store'});
+      const data=await r.json();
+      if(r.ok&&data.day===snapshot.day&&Array.isArray(data.rows))inbound=data;
+    }catch{inbound=null}
     if(!root.isConnected)return;
     active=()=>{if(root.isConnected)draw()};
     draw();
@@ -56,17 +62,22 @@
     function inputs(){
       const {basis,packDay,target,maxLoss,pinnedIds,heldIds}=s;
       const query={basis,packDay,target,maxLoss,pinnedIds,heldIds};
-      const sku=C.buildPool(snapshot,basis,packDay,heldIds).shortages[0]?.sku;
+      const {shortages}=C.buildPool(snapshot,basis,packDay,heldIds);
       const events=[];
-      if(sku)for(const [kind,quantity] of [['promise',s.promise],['receipt',s.extra]]){
-        if(quantity)events.push({kind,quantity,id:'SIM-'+kind,source:'SIM',line:'SIM-1',sku,
-          lotId:'SIM-LOT-1',date:packDay,expires:'2027-12-31'});
-        // 只有实收受收货单据状态影响。到货晚、效期不足均冲减原承诺。
-        if(kind==='receipt'&&quantity){
-          const receipt=events.at(-1);
-          if(s.mode==='pending')delete receipt.lotId;
-          if(s.mode==='late')receipt.date=new Date(Date.parse(packDay)+86400000).toISOString().slice(0,10);
-          if(s.mode==='expired')receipt.expires=packDay;
+      for(const {sku} of shortages){
+        const v=shortages.length===1?s:(s.supplies[sku]??={extra:0,promise:0,mode:'accepted'});
+        const tag=shortages.length===1?'1':sku;
+        for(const [kind,quantity] of [['promise',v.promise],['receipt',v.extra]]){
+          if(!quantity)continue;
+          const row={kind,quantity,id:'SIM-'+kind+'-'+tag,source:'SIM',line:'SIM-'+tag,sku,
+            lotId:'SIM-LOT-'+tag,date:packDay,expires:'2027-12-31'};
+          if(kind==='receipt'){
+            if(v.mode==='pending')delete row.lotId;
+            if(v.mode==='late')row.date=new Date(Date.parse(packDay)+86400000).toISOString().slice(0,10);
+            if(v.mode==='expired')row.expires=packDay;
+            if(v.mode==='conflict')events.push({...row,quantity:quantity+1});
+          }
+          events.push(row);
         }
       }
       const result=R.stress(snapshot,query,events);
@@ -77,8 +88,9 @@
     }
     // 改变业务条件时撤销旧解释，绝不自动携带另一物料的假设补货。
     function revise(changes,scope=false){
+      if(!('route' in changes)&&!('showReceipts' in changes)){s.route=0;s.showReceipts=false}
       Object.assign(s,changes,{answer:null});
-      if(scope){s.extra=s.promise=0;s.mode='accepted';if(s.plan==='H')s.plan='C';s.expanded.clear()}
+      if(scope){s.supplies={};s.extra=s.promise=0;s.mode='accepted';if(s.plan==='H')s.plan='C';s.expanded.clear()}
       revision++;draw();
     }
     // 生成只读凭据，保留完整 ID、订单分组与计算时的全部约束。
@@ -103,6 +115,11 @@
         h('h1','',L('Kit coverage','整单齐套试算'))));
       const back=h('a','',L('Decision desk ↗','决策台 ↗'));back.href='#/rescue?budget=20';
       const tools=line(back,button('cv-reset',L('Reset','重置'),reset));
+      tools.prepend(button('cv-dual',L('Dec 16 · Two shortages','12 月 16 日 · 双料演练'),()=>{
+        s=defaults();
+        revise({packDay:'2026-12-16',target:164,supplies:{
+          PART001:{extra:74,promise:0,mode:'accepted'},PART004:{extra:1,promise:0,mode:'accepted'}}});
+      }));
       heading.append(tools);
       const day=id(h('input'),'cv-day');
       Object.assign(day,{type:'date',min:snapshot.day,max:'2027-01-31',value:s.packDay,required:true});
@@ -146,12 +163,16 @@
         }
       }
       hero.append(h('div','cv-top',headline,deficits,trade),note(L('Snapshot simulation · whole kits only. No reservations, dispatch or customer acceptance.','固定快照试算 · 整单齐套才分配，不代表已锁库、发运或签收。')));
-      page.append(hero);
+      if(pool.shortages.length<2)page.append(hero);
       if(pool.issues.length)page.append(note(L('Unverified rows · ','异常待核实 · ')+JSON.stringify(pool.issues.slice(0,10))));
       if(s.pinnedIds.length){
         const pins=line(L('Protected','已锁定必保'));
         for(const oid of s.pinnedIds)pins.append(button('',oid.slice(0,8)+' ×',()=>revise({pinnedIds:s.pinnedIds.filter(i=>i!==oid)})));
         page.append(pins);
+      }
+      if(pool.shortages.length>=2){
+        showDual(ctx,page,save,deficits);
+        page.append(lotRisk(result));restore();return;
       }
       const cards=h('div','cv-cards');
       for(const [k,title] of [label('A','Ship date first','发运日优先'),label('B','Lowest usage first','用量少优先'),label('C','Protect the schedule','保护原排单')]){
@@ -201,6 +222,7 @@
         scenario.append(note(L('Promises count only in the projection. C assumes the minimum arrives. The receipt plan uses accepted quantities only.',
           '承诺只计入预计数量。C 假设最低补货量已到，实收方案只计合格数量。')));
       }else scenario.append(note(msg));
+      if(f.sku)scenario.append(transit(f.sku));
       if(save.disabled){page.append(scenario);restore();return}
       mid.append(scenario,questions(ctx));page.append(mid);
       page.append(lotRisk(result),orderRows(ctx,plan,groups,selected));
@@ -208,6 +230,190 @@
       const footer=note(L('Data source · ','数据来源 · ')+pool.source+' · v'+C.VERSION+' · '+result.inputsHash);
       page.append(footer);
       restore();
+    }
+
+    // 展示采购原始行。只按快照日判断逾期，未来日期不构成验收凭据。
+    function transit(sku){
+      const rows=inbound?.rows.filter(r=>r.sku===sku);
+      if(!rows||!['PART001','PART004'].includes(sku))return note(L('Transit data unavailable. Check separately.','无对应在途数据，请另行核实。'));
+      const overdue=r=>r.eta&&r.eta<snapshot.day;
+      const box=h('details','duo-inbound',h('summary','',
+        L('In transit · ','在途 ')+rows.length+L(' lines / overdue ',' 行 / 已过 ETA ')+rows.filter(overdue).length));
+      box.append(note(L('Delivery date missing. Check lot, quantity, expiry, inventory and assignment. Credited to stock · 0.',
+        '交付日期为空，请核实批号、合格数量、效期、库存记录和归属。抵扣库存 0。')));
+      for(const row of rows){
+        box.append(h('p',overdue(row)?'duo-warning':'duo-note',
+          h('strong','',row.supplier+' · '+row.qty+measure(sku)+' · ETA '+(row.eta||L('unknown','待核'))+
+          (overdue(row)?L(' · overdue',' · 已过期未核'):'')),h('br'),
+          L('PO / line ','采购单 / 行 ')+row.po+' / '+row.line,h('br'),
+          L('Shipped ','发运 ')+row.shipDate+' · '+row.shipment+' / '+row.id));
+      }
+      return box;
+    }
+
+    // 两种单位分别显示；其余动态出现的瓶颈沿用 EACH。
+    function measure(sku,zh=BasketI18n.lang==='zh-CN',n){
+      return sku==='PART001'?(zh?' 包':n===1?' pack':' packs'):(zh?' 件':n===1?' unit':' units');
+    }
+
+    // 双料只读区。单料工单和单料反推均不挂载，旧解释随每次业务变更失效。
+    function showDual(ctx,page,save,deficits){
+      const {result,pool,base,spec}=ctx,{dual:d,evidence}=result;
+      const panel=h('section','duo cv-panel');
+      const row=h('div','cv-heading',h('h2','duo-title',L('Two-part coverage · read only','双料齐套 · 只读试算')),
+        line(L('Baseline ','基线 '),metric('cv-A',base.count),' / '+pool.openOrders+L(' orders',' 单')));
+      panel.append(row,deficits);page.append(panel);
+      const fallback={
+        displacement:L('Set Max displaced to 0 to compare pairs.','将最多改排单数设为 0 后可比较路线。'),
+        budget:L('Calculation limit reached. Shorten the date range.','计算超出预算，请缩短日期范围。'),
+        constraints:L('Check target or protected orders outside this date range.','请检查目标数或超出日期范围的必保订单。'),
+        unverified:L('Resolve inconsistent evidence first.','请先复核数据或批次异常。'),
+        components:L('Three or more shortages. Only the baseline is verified.','三种及以上物料短缺，只展示可复核的基线。')
+      };
+      save.disabled=true;
+      if(!d||d.status!=='ok'){
+        if(!d)row.firstChild.textContent=L('Multiple shortages · read only','多料短缺 · 只读');
+        panel.append(h('p','duo-warning',fallback[d?.status||'components']));
+        page.append(orderRows(ctx,base,RescueRules.diff(base.rows,base.rows),'A'));return;
+      }
+      const skus=pool.shortages.map(c=>c.sku);
+      const pair=(q,zh=BasketI18n.lang==='zh-CN')=>skus.map(k=>q[k]+measure(k,zh,q[k])).join(' + ');
+      const grid=h('div','duo-grid');
+      let valid=true;
+      for(const sku of skus){
+        const v=s.supplies[sku],c=evidence.components.find(r=>r.sku===sku);
+        const edit=(k,value)=>revise({supplies:{...s.supplies,[sku]:{...v,[k]:value}}});
+        const name=sku==='PART001'?L('Candy canes','拐杖糖'):sku==='PART004'?L('Gingerbread','姜饼'):'';
+        const tile=h('article','duo-tile',h('h3','',sku+' · '+name+' · '+measure(sku).trim()),
+          h('div','duo-fields',field(L('Promised','承诺数量'),number('duo-p-'+sku,v.promise,0,1000000,n=>edit('promise',n))),
+            field(L('Simulated receipt','模拟收货'),number('duo-r-'+sku,v.extra,0,1000000,n=>edit('extra',n))),
+            field(L('Evidence','收货凭据'),select('duo-m-'+sku,[label('accepted','Accepted','合格实收'),
+              label('pending','No lot ID','批号待核'),label('late','Late','迟到'),label('expired','Expired','效期不足'),
+              label('conflict','Conflicting','凭据冲突')],v.mode,m=>edit('mode',m)))));
+        if(v.promise==null||v.extra==null)valid=false;
+        const status={received:L('Accepted','合格'),late:L('Late','迟到'),expired:L('Expired','失效'),
+          conflict:L('Conflict','冲突'),unverified:L('Unverified','待核')};
+        const rec=evidence.events.find(e=>e.sku===sku&&e.kind==='receipt');
+        tile.append(note(L('Accepted ','合格实收 ')+c.received+L(' · Outstanding ',' · 承诺余量 ')+c.outstanding+
+          L(' · Held ',' · 隔离 ')+c.held+(rec&&rec.status!=='received'?' · '+status[rec.status]+' '+v.extra:'')),transit(sku));
+        grid.append(tile);
+      }
+      panel.append(grid);
+      if(!valid){panel.append(h('p','duo-warning',L('Enter non-negative integers.','请填写非负整数。')));return}
+      const current=d.routes[s.route]||d.routes[0],idx=d.routes.indexOf(current);
+      const plan=s.showReceipts&&d.onHand?d.onHand:current.plan;
+      const selected=plan===d.onHand?'H':'R'+(idx+1);
+      const groups=RescueRules.diff(base.rows,plan.rows);
+      const hash=[result.inputsHash,selected,idx,inbound?.manifest||'-'].join('.');
+      const summary=line(L('With receipts','按实收齐套'),metric('cv-attainable',d.onHand?.count??'—'),
+        L('If promises arrive','承诺兑现后'),metric('cv-projected',d.projected?.count??'—'),
+        L('Target ','目标 ')+spec.target);
+      summary.setAttribute('role','status');
+      const inspect=button('cv-onhand',L('Inspect receipts','查看实收名单'),()=>choose(idx,true));
+      inspect.disabled=!d.onHand;inspect.setAttribute('aria-pressed',String(selected==='H'));
+      summary.append(inspect);panel.append(summary);
+      if(!d.onHand)panel.append(h('p','duo-warning',L('Protected orders alone still need ','仅保住必保单和原排单仍需 ')+pair(d.missing)));
+      const routes=h('div','duo-routes');
+      // 只换显示名单，绝不覆写实收或承诺。
+      function choose(i,actual=false){
+        revise({route:i,showReceipts:actual,filter:'changed',search:'',expanded:new Set()});
+      }
+      d.routes.forEach((r,i)=>{
+        const b=button('duo-route-'+i,h('strong','', 'R'+(i+1)+' · '+pair(r.extra)),()=>choose(i));
+        b.className='duo-route';b.setAttribute('aria-pressed',String(selected==='R'+(i+1)));
+        b.append(h('small','',L('Still needed ','实收后再补 ')+pair(r.remaining)),
+          h('small','',r.plan.count+L(' orders · ',' 单 · ')+r.plan.baskets+L(' baskets',' 篮')));
+        routes.append(b);
+      });
+      panel.append(routes,note(L('Routes show minimum pairs above snapshot stock. No interim packing, new shipments or reservations. ETA adds zero stock.',
+        '路线标注相对快照的补量，分别扣除合格实收后显示还需补多少。期间不提前包装或新增发运，试算不锁库。在途抵扣为零。')));
+      const byId=new Map(pool.orders.map(o=>[o.id,o]));
+      const waiting=p=>p.rows.filter(r=>!r.fulfilled).map(r=>byId.get(r.orderId));
+      const describe=(o,zh)=>[o.store,o.id.slice(0,8),o.date,o.baskets+(zh?' 篮':' baskets'),
+        (spec.pinnedIds.includes(o.id)||base.ids.includes(o.id))?(zh?'必保':'protected'):(zh?'未锁':'unlocked')].join(' · ');
+      const info=id(h('div','duo-impact'),'duo-impact');
+      info.setAttribute('aria-live','polite');
+      info.append(h('strong','',selected+' · '+plan.count+L(' orders / ',' 单 / ')+plan.baskets+L(' baskets · Waiting ',' 篮 · 暂缓 ')+waiting(plan).length));
+      for(const o of waiting(plan).slice(0,3))info.append(note(describe(o,BasketI18n.lang==='zh-CN')+' · '+pair(Object.fromEntries(skus.map(k=>[k,o.needs[k]||0])))));
+      if(waiting(plan).length>3)info.append(button('duo-wait',L('See all waiting orders','查看全部暂缓单'),()=>{
+        s.filter='neither';s.search='';draw();document.getElementById('cv-orders').scrollIntoView();
+      }));
+      // 同量的替代名单由锁单选择，重新走完整求解和批次验证。
+      if(selected!=='H'&&current.alternatives?.length>1){
+        const alt=h('details','',h('summary','',L('Other orders that could wait · protect one','同量可暂缓订单 · 可锁定必保')));
+        for(const oid of current.alternatives){
+          alt.append(line(describe(byId.get(oid),BasketI18n.lang==='zh-CN'),button('pin-'+oid,L('Protect','设为必保'),()=>revise({pinnedIds:[...s.pinnedIds,oid]}))));
+        }
+        info.append(alt);
+      }
+      panel.append(info);
+      // 中英文均从当前批次回放生成，问答只解释输入，绝不执行操作。
+      function brief(zh){
+        const t=(en,cn)=>zh?cn:en;
+        const lines=[pool.packDay+' · '+t('Snapshot ','快照 ')+pool.day+' · '+t('baseline ','基线 ')+base.count+
+          t(' / target ',' / 目标 ')+spec.target+' · '+t('Viewing ','当前 ')+selected,
+          skus.join(' / ')+' · '+t('accepted ','实收 ')+pair(d.received,zh)+t(' → orders ',' → 齐套 ')+(d.onHand?.count??'—')+
+          t(' · projected ',' · 预计 ')+(d.projected?.count??'—')];
+        if(!d.onHand)lines.push(t('Protected orders still need ','必保仍需 ')+pair(d.missing,zh));
+        for(const [i,r] of d.routes.entries()){
+          const deferred=waiting(r.plan);
+          lines.push('R'+(i+1)+' · '+pair(r.extra,zh)+t(' · still needed ',' · 还需 ')+pair(r.remaining,zh)+
+            ' → '+r.plan.count+t(' orders / ',' 单 / ')+r.plan.baskets+t(' baskets',' 篮')+
+            (deferred.length?t(' · Wait ',' · 暂缓 ')+deferred.slice(0,3).map(o=>describe(o,zh)).join(' / ')+
+              (deferred.length>3?t(' and ',' 等 ')+deferred.length+t(' total',' 单'):''):''));
+        }
+        const overdue=inbound?.rows.filter(r=>skus.includes(r.sku)&&r.eta&&r.eta<pool.day).length;
+        lines.push(t('Overdue lines to verify ','逾期待核 ')+(overdue??'—')+t(' · Transit credit 0. No stock reservation.',' · 在途抵扣 0。未锁库。'));
+        return lines.join('\n');
+      }
+      const answer=id(h('div',''),'cv-answer');
+      const ask=id(h('input'),'cv-question');
+      ask.type='search';ask.value=s.question;ask.maxLength=160;
+      // 用两份暂缓名单的实际配方说明差异，不能从物料名推断替换比。
+      function explain(){
+        const q=ask.value.trim();
+        s.question=q;s.answer={inputsHash:hash};
+        if(/下单|提交|采购执行|锁库|发运操作|submit|place an order|reserve|dispatch/i.test(q)){
+          answer.replaceChildren(note(L('Read only. No operation performed.','只读试算，未执行任何操作。')));return;
+        }
+        if(q&&!/why|ginger|candy|order|receipt|route|target|eta|姜饼|糖|补|订单|路线|实收|在途|为什么/i.test(q)){
+          answer.replaceChildren(note(L('Ask about supply or the current routes.','可询问当前路线或补货量。')));return;
+        }
+        const text=[];
+        if(skus[0]==='PART001'&&skus[1]==='PART004'){
+          const noGinger=d.routes.find(r=>!r.extra.PART004);
+          if(noGinger)text.push(L('Without new gingerbread, '+noGinger.extra.PART001+' packs of candy canes cover at least '+spec.target+' orders.',
+            '姜饼未到时，新增 '+noGinger.extra.PART001+' 包拐杖糖就能配齐至少 '+spec.target+' 单。'));
+          else text.push(L('All routes require additional gingerbread.','当前目标的所有路线均需新增姜饼。'));
+        }
+        text.push(L('The order mix changes. The recipe stays fixed.','补料差异来自暂缓不同的整单，配方保持不变。'));
+        for(const [i,r] of d.routes.entries()){
+          const orders=waiting(r.plan);
+          if(orders.length===1){
+            const o=orders[0],use=Object.fromEntries(skus.map(k=>[k,o.needs[k]||0]));
+            text.push('R'+(i+1)+L(' defers ',' 暂缓 ')+o.id.slice(0,8)+L(' and frees ','，省下 ')+pair(use)+L('.','。'));
+          }
+        }
+        answer.replaceChildren(note(text.join(' ')),h('p','duo-brief',brief(BasketI18n.lang==='zh-CN')));
+      }
+      ask.oninput=()=>{s.question=ask.value;s.answer=null;answer.replaceChildren()};
+      ask.onkeydown=e=>{if(e.key==='Enter')explain()};
+      if(s.answer?.inputsHash===hash)explain();
+      panel.append(line(field(L('Offline question','离线问答'),ask),button('cv-ask',L('Explain routes','解释路线'),explain)),answer);
+      // 导出时保持实收、承诺和预估路线各自的批次与订单证据。
+      function exportDual(json){
+        const handover={en:brief(false),'zh-CN':brief(true)};
+        const report={format:'BR18',version:'1.8.0',readOnly:true,source:pool.source,asOf:pool.day,...spec,
+          inputsHash:hash,baseline:base.ids,selected,groups,dual:d,evidence,inbound:inbound||null,
+          lots:pool.lots,orders:pool.orders,handover};
+        const data=json?JSON.stringify(report):[handover['zh-CN'],handover.en,hash].join('\n\n');
+        const a=h('a');a.href=URL.createObjectURL(new Blob([data],{type:json?'application/json':'text/plain;charset=utf-8'}));
+        a.download='BasketRescue-BR18-'+pool.packDay+(json?'.json':'.txt');a.click();
+        setTimeout(()=>URL.revokeObjectURL(a.href),1500);s.downloaded=String(revision);draw();
+      }
+      save.disabled=false;save.textContent=L('Export review ↓','导出复核清单 ↓');save.onclick=()=>exportDual(true);
+      panel.append(button('duo-handover',L('Handover · 中文 / English ↓','双语交班摘要 ↓'),()=>exportDual(false)));
+      page.append(orderRows(ctx,plan,groups,selected));
     }
 
     // 仅在明确隔离批次时扣减可用量。等待日期会改变需求池和合格批次。
@@ -296,7 +502,7 @@
             if(box.children.length>1)return;
             const pin=h('input');pin.type='checkbox';pin.checked=s.pinnedIds.includes(oid);
             pin.onchange=()=>revise({pinnedIds:pin.checked?[...s.pinnedIds,oid]:s.pinnedIds.filter(i=>i!==oid)});
-            box.append(line(h('label','',pin,L(' Protect in C',' 方案 C 必保')),h('code','',oid)),note(components(needs)));
+            box.append(line(h('label','',pin,L(' Protect this order',' 锁定为必保单')),h('code','',oid)),note(components(needs)));
             for(const l of lines)box.append(note(l.id+' · '+l.sku+' · '+L('Ordered / sent / open ','订购 / 已发 / 欠发 ')+[l.demand,l.sent,l.open].join(' / ')));
             for(const [name,row] of (selected==='A'?[[selected,r]]:[['A',baseline.get(oid)],[selected,r]])){
               box.append(h('b','',(name==='H'?L('Accepted receipts','合格实收'):name)+' · '+(row.fulfilled?L('Pick list','拣货依据'):L('Short components','缺料'))));

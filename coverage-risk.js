@@ -3,6 +3,7 @@
   'use strict';
   const node=typeof module!=='undefined';
   const C=node?require('./coverage.js'):window.Coverage;
+  const D=node?require('./dual.js'):window.DualCoverage;
   const rules=node?require('./desk-rules.js'):window.RescueRules;
   const ai=node?require('./desk-ai.js'):window.DeskAI;
   const DAY=86400000;
@@ -124,7 +125,7 @@
       target:query.target===undefined?pool.openOrders:query.target};
     const base=C.allocate(pool),frontier=C.frontier(pool,base,constraints);
     const evidence=changes(original,pool,events);
-    const sku=pool.shortages[0]?.sku;
+    const sku=pool.shortages.length===1?pool.shortages[0].sku:null;
     const {received=0,outstanding=0,promised=0,unverified=0}=evidence.components.find(c=>c.sku===sku)||{};
     // 不同物料绝不相加。多个瓶颈保留供需明细，停止单料反推和按实收推算整单数。
     const ok=frontier.status==='ok';
@@ -140,7 +141,9 @@
     const wait=next===packDay?pool:C.buildPool(snapshot,basis,next,heldIds);
     const monday={packDay:next,openOrders:wait.openOrders,openBaskets:wait.openBaskets,
       shortageBySku:shortages(wait),issues:wait.issues,...changes(original,wait)};
-    return {pool,base,frontier,swap,received,outstanding,promised,unverified,remaining,below,onHand,projected,
+    // 单料接口保留原语义，双料回放同时使用每种组件各自的合格记录。
+    const dual=pool.shortages.length===2?D.evaluate(pool,base,constraints,evidence):null;
+    return {pool,base,dual,frontier,swap,received,outstanding,promised,unverified,remaining,below,onHand,projected,
       shortageBySku:shortages(pool),evidence,monday,query:{basis,packDay,heldIds:pool.heldIds,...constraints},
       inputsHash:fingerprint(frontier,evidence.events)};
   }
