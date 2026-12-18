@@ -2,6 +2,10 @@
 
 [Bonus evidence checklist and verified downloads](contest-evidence.md) includes version selection, checksums and repeatable acceptance commands.
 
+## Kit coverage in v1.7.0
+
+[Open kit coverage](https://boanerges1227.github.io/Basket-Rescue/#/rescue?view=coverage) or use the [local setup and coverage walkthrough](decision-desk.md#coverage). Compare 104 orders under date priority with 108 under each alternative. Only C retains all 104 and adds four on five extra packs. Set accepted receipts to three, inspect the 107 covered orders and export the evidence. Creating a review issue and recording a handover require a local operator session.
+
 ## Try a warehouse decision
 
 [Start the online demo](https://boanerges1227.github.io/Basket-Rescue/#/rescue). No credentials are needed. This public console runs against a read-only export of the contest SCO instance. It cannot update inventory, issue live weather requests or post a shipment. To execute orders, use the local operator session in the main README.
@@ -19,7 +23,7 @@ After running `./start.sh` from main, open [the live explorer](http://127.0.0.1:
 
 - [Workspace](../src/Workspace.cls) passes its class name to [ApiDocs](../src/ApiDocs.cls). Each schema request reads the installed UrlMap, discovers GET operations, maps IRIS path variables to required OpenAPI parameters and enriches known handlers with bilingual descriptions and query examples. Recompiling a changed route updates the live reference. Static assets and write operations stay outside the schema.
 - [The explorer](../web/docs.js) builds input controls from that schema. Run the default query for PART004. Sam can compare the next eligible lot with the rejected lots before packing. Select the supplier query, check eight outstanding orders for SUP-0003, then change to SUP-0001 and verify four.
-- The public replay uses the exported schema and supports sample data only. Saved-decision routes are omitted from the guest controls because the seed has no saved decisions. The live SCO endpoint provides all nine read operations.
+- The public replay uses the exported schema and supports sample data only. Saved-decision routes are omitted from the guest controls because the seed has no saved decisions. The local v1.7.0 schema exposes ten GET operations, including the sales snapshot. The exported guest explorer offers eight sample queries. Run `python3 tests/check-guest.py` after building it.
 
 Run `sh tests/api-docs.sh` against the selected main-branch SCO project. Expect `BR_API_DOCS_OK`. This checks the installed route map, a previously unknown GET handler, required path parameters, exclusion of POST operations and removal of a route on the next generation. The test changes no business records. Query examples are maintained by handler in `ApiDocs.Describe`; they are not inferred from arbitrary method signatures.
 

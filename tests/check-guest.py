@@ -9,7 +9,7 @@ ThreadingHTTPServer.request_queue_size=64
 with ThreadingHTTPServer(('127.0.0.1',0),partial(SimpleHTTPRequestHandler,directory='dist/demo')) as web:
     threading.Thread(target=web.serve_forever,daemon=True).start()
     try:
-        for test in ('browser-desk','review-demo'):
+        for test in ('browser-desk','review-demo','browser-coverage'):
             subprocess.run(['node','tests/'+test+'.cjs',f'http://127.0.0.1:{web.server_port}/'],check=True)
     finally:
         web.shutdown()

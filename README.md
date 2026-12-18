@@ -1,8 +1,14 @@
 # Basket Rescue
 
-**Basket Rescue 1.6.0** · [Decision desk and local checks](docs/decision-desk.md) · [Release and checksums](https://github.com/boanerges1227/Basket-Rescue/releases/tag/v1.6.0).
+**Basket Rescue 1.7.0** · [Decision desk and local checks](docs/decision-desk.md) · [Published v1.7.0 and checksums](https://github.com/boanerges1227/Basket-Rescue/releases/tag/v1.7.0).
 
-English · [简体中文](README.zh-CN.md) · [Online demo](https://boanerges1227.github.io/Basket-Rescue/#/rescue) · [Bonus Table](https://github.com/boanerges1227/Basket-Rescue#bonus-table) · [Watch the demo on YouTube (3:17, English captions, v1.5.0 preview)](https://youtu.be/nSJodJRw3bY) · [Download MP4](https://github.com/boanerges1227/Basket-Rescue/releases/download/ipm-v1.5.0/holiday-rush-walkthrough-v1.5.0.mp4)
+English · [简体中文](README.zh-CN.md) · [Try kit coverage](https://boanerges1227.github.io/Basket-Rescue/#/rescue?view=coverage) · [Bonus Table](https://github.com/boanerges1227/Basket-Rescue#bonus-table) · [Watch the demo on YouTube (3:17, English captions, v1.5.0 preview)](https://youtu.be/nSJodJRw3bY) · [Download MP4](https://github.com/boanerges1227/Basket-Rescue/releases/download/ipm-v1.5.0/holiday-rush-walkthrough-v1.5.0.mp4)
+
+## Can we cover 108 orders without displacing any of the first 104?
+
+[Try the read-only demo](https://boanerges1227.github.io/Basket-Rescue/#/rescue?view=coverage) or run `./start.sh` in a fresh project and open [Kit coverage](http://127.0.0.1:52873/basket-rescue/#/rescue?view=coverage) or select **Sales → Check whole-order coverage**. The December 11 CrunchCo snapshot has 113 open orders. Covering all 113 needs 16 extra packs of candy canes. Keeping the original 104 and covering four more needs just **5 packs**.
+
+Set promised units to 5 and receipt units to 3. The receipt plan covers 107 orders. Inspect the remaining two packs, open the evidence for a specific order, or export the full plan. A promise only changes the projection. The [operator guide](docs/decision-desk.md#coverage) covers native SCO review and handover.
 
 **Basket Rescue** traces a purchase ETA revision to the sales orders that need the delayed component. Open **Multi-order rescue** from the command center or forecast, set a freight limit or protect an order, then compare how both strategies allocate the same stock. Expand an order to see what it can use and which other orders compete for it. [Local acceptance](docs/acceptance-1.4.md)
 
@@ -84,15 +90,32 @@ An optional read-only mobile browser check exercises the product selector, custo
 
 The planner ranks by the latest feasible assembly start, higher priority and then order ID. An incomplete recipe leaves all components available for the next order. A repeated event returns the recorded decision. Reusing an event ID with changed inputs or skipping a scenario version is rejected. For alternative synthetic inputs, put the JSON under `data/` and pass its filename after `preview` or `replay`.
 
-## Install the published IPM package
+## Verify a local v1.7.0 IPM build
 
-From the [v1.6.0 source directory](https://github.com/boanerges1227/Basket-Rescue/tree/v1.6.0), run these commands with Docker Compose, curl and Python 3.10+ on a fresh Compose project. The installer starts a separate SCO instance on port 52903, runs `zpm "load /tmp/basket-rescue.tgz"` in namespace `SC` and seeds the sample.
+Use a new Compose project and an unused port. With a supplied build, retain its matching `dist/SHA256SUMS` and skip the build command. For a fresh source build without a supplied checksum, use `shasum -a 256 dist/basket-rescue-1.7.0.tgz` to record the digest in place of the check.
 
 ```sh
-curl -fL https://github.com/boanerges1227/Basket-Rescue/releases/download/v1.6.0/basket-rescue-1.6.0.tgz -o basket-rescue-1.6.0.tgz
-curl -fL https://github.com/boanerges1227/Basket-Rescue/releases/download/v1.6.0/SHA256SUMS -o SHA256SUMS
+export COMPOSE_PROJECT_NAME=br17ipmqa
+export BASKET_RESCUE_WEB_PORT=52975
+python3 package-ipm.py
+(cd dist && shasum -a 256 -c SHA256SUMS)
+./install-ipm.sh ./dist/basket-rescue-1.7.0.tgz
+python3 tests/ipm-sample.py
+```
+
+The sample test compares the installed web assets byte for byte and checks all ten GET projections. Run it before posting any order actions. Keep the same project and port for operator sessions.
+
+## Install the published IPM package
+
+Use Docker Compose, curl and Python 3.10+ from the [v1.7.0 source directory](https://github.com/boanerges1227/Basket-Rescue/tree/v1.7.0). On a fresh Compose project, these commands start SCO on port 52903, load the package in namespace `SC` and seed the sample.
+
+```sh
+export COMPOSE_PROJECT_NAME=br17-ipm-release
+export BASKET_RESCUE_WEB_PORT=52903
+curl -fL https://github.com/boanerges1227/Basket-Rescue/releases/download/v1.7.0/basket-rescue-1.7.0.tgz -o basket-rescue-1.7.0.tgz
+curl -fL https://github.com/boanerges1227/Basket-Rescue/releases/download/v1.7.0/SHA256SUMS -o SHA256SUMS
 shasum -a 256 -c SHA256SUMS
-./install-ipm.sh ./basket-rescue-1.6.0.tgz
+./install-ipm.sh ./basket-rescue-1.7.0.tgz
 python3 tests/ipm-sample.py
 ```
 
@@ -102,7 +125,7 @@ Look for `BR_IPM_DEMO_OK` and two `PASS` lines before posting any orders. In the
 
 ## Bonus Table
 
-A plus sign marks a claim for organizer review under the [Holiday Rush rules](https://community.intersystems.com/post/technology-bonuses-intersystems-programming-contest-holiday-rush-supply-chain). Historical dataset, Python and Docker evidence below refers to v1.4.0. The IPM package and online replay are v1.6.0. The API explorer and Tableau workbook are served with the replay. The video shows the v1.5.0 preview. [Review every claim, choose the matching version and verify artifact checksums](docs/contest-evidence.md).
+A plus sign marks a claim for organizer review under the [Holiday Rush rules](https://community.intersystems.com/post/technology-bonuses-intersystems-programming-contest-holiday-rush-supply-chain). Historical dataset, Python and Docker evidence below refers to v1.4.0. The IPM package and online replay are v1.7.0. The API explorer and Tableau workbook are served with the replay. The video shows the v1.5.0 preview. [Review every claim, choose the matching version and verify artifact checksums](docs/contest-evidence.md).
 
 | Bonus Title | Proof | Added |
 |---|---|---|
@@ -110,8 +133,8 @@ A plus sign marks a claim for organizer review under the [Holiday Rush rules](ht
 | Business Intelligence Visualization | [Tableau packaged workbook](https://boanerges1227.github.io/Basket-Rescue/BasketRescue.twbx) · [Review and acceptance](https://github.com/boanerges1227/Basket-Rescue/blob/main/docs/contest-review.md#tableau-supplier-review). Open in Tableau Reader on Mac. Compare supplier outcomes, then filter Follow up to SUP-0003 and outstanding: eight purchase orders to chase. Native Reader interaction verified on December 17. | + |
 | Embedded Python | [BuildFacts in IRIS](https://github.com/boanerges1227/Basket-Rescue/blob/v1.4.0/src/SupplierImport.cls#L113) joins purchase orders, lines, shipments and receipts. After `./start.sh`, run [`./tests/supplier.sh`](https://github.com/boanerges1227/Basket-Rescue/blob/v1.4.0/tests/supplier.sh) or open Supplier performance. Expect 1,006 of 1,267 due orders on time and in full. | + |
 | Docker Container Usage | Run [`./start.sh`](https://github.com/boanerges1227/Basket-Rescue/blob/v1.4.0/start.sh) with [Docker Compose](https://github.com/boanerges1227/Basket-Rescue/blob/v1.4.0/compose.yaml). Follow the [warehouse walkthrough](https://github.com/boanerges1227/Basket-Rescue#five-minute-warehouse-walkthrough) to see why 70 units of PART004 fail the shelf-life rule and the next 93 qualify. | + |
-| IPM Package Deployment | [v1.6.0 archive](https://github.com/boanerges1227/Basket-Rescue/releases/download/v1.6.0/basket-rescue-1.6.0.tgz) · [SHA256SUMS](https://github.com/boanerges1227/Basket-Rescue/releases/download/v1.6.0/SHA256SUMS) · [Install and verify](#install-the-published-ipm-package). Run `./install-ipm.sh ./basket-rescue-1.6.0.tgz`, then [`python3 tests/ipm-sample.py`](https://github.com/boanerges1227/Basket-Rescue/blob/v1.6.0/tests/ipm-sample.py). [Earlier v1.4.0 clean-install evidence](docs/ipm.md#install-the-contest-140-package). | + |
-| Online Demo | [Interactive SCO replay](https://boanerges1227.github.io/Basket-Rescue/#/rescue) · No login required. Change the freight limit from 19 to 20, then protect BR14-A. [Try the picking and supplier tasks](https://github.com/boanerges1227/Basket-Rescue/blob/main/docs/contest-review.md#try-a-warehouse-decision). | + |
+| IPM Package Deployment | [v1.7.0 archive](https://github.com/boanerges1227/Basket-Rescue/releases/download/v1.7.0/basket-rescue-1.7.0.tgz) · [SHA256SUMS](https://github.com/boanerges1227/Basket-Rescue/releases/download/v1.7.0/SHA256SUMS) · [Install and verify](#install-the-published-ipm-package). Run `./install-ipm.sh ./basket-rescue-1.7.0.tgz`, then [`python3 tests/ipm-sample.py`](https://github.com/boanerges1227/Basket-Rescue/blob/v1.7.0/tests/ipm-sample.py). [Earlier v1.4.0 clean-install evidence](docs/ipm.md#install-the-contest-140-package). | + |
+| Online Demo | [Kit coverage](https://boanerges1227.github.io/Basket-Rescue/#/rescue?view=coverage) · [Interactive SCO replay](https://boanerges1227.github.io/Basket-Rescue/#/rescue) · No login required. Change the freight limit from 19 to 20, then protect BR14-A. [Try the picking and supplier tasks](https://github.com/boanerges1227/Basket-Rescue/blob/main/docs/contest-review.md#try-a-warehouse-decision). | + |
 | Implement an InterSystems Community Idea | [DPI-I-767](https://ideas.intersystems.com/ideas/DPI-I-767) · [Open the interactive explorer](https://boanerges1227.github.io/Basket-Rescue/docs.html). Run the PART004 query before packing. The [OpenAPI generator](https://github.com/boanerges1227/Basket-Rescue/blob/main/src/ApiDocs.cls) reads the installed IRIS dispatch routes. [Route-change regression test](tests/ApiDocsTest.cls) covers new and removed routes and required path parameters. [Verify on SCO](https://github.com/boanerges1227/Basket-Rescue/blob/main/docs/contest-review.md#interactive-rest-documentation). | + |
 | Find a Bug in Supply Chain Orchestrator | [#96 — Warehouse issue loses its country](https://github.com/intersystems-community/sco-bug-reports/issues/96) · [#97 — Shipment value calculation writes diagnostics to the output stream](https://github.com/intersystems-community/sco-bug-reports/issues/97). Both reports include standalone ObjectScript examples, expected results and observed output. Reproduced on ARM64 and x86-64 in SC. | + |
 | Complete the Survey | Submitted the [SCO participant questionnaire](https://forms.cloud.microsoft/r/AGuRKF5Jpn) on December 17, 2026. Microsoft Forms confirmed submission. Organizers can match the response by the [Basket Rescue project URL](https://openexchange.intersystems.com/package/Basket-Rescue) in question 11. | + |

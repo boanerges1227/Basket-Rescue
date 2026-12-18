@@ -30,12 +30,19 @@ LIFECYCLE_COMMAND = """ try { set payload=##class(%DynamicObject).%FromJSON($sys
 SAVE_COMMAND = """ try { set cmd=##class(%DynamicObject).%FromJSON($system.Util.GetEnviron("BR_BODY")),result=##class(BasketRescue.RescueDecision).Save(cmd,$system.Util.GetEnviron("BR_ORDER"),$system.Util.GetEnviron("BR_ACTOR")) write !,"BR_RESULT ",result.%ToJSON(),! } catch problem { zhalt 1 }
  halt
 """
+# 复核命令只由独立的回环会话发出，身份和主管标志固定在服务进程中。
+REVIEW_COMMAND = """ try { set cmd=##class(%DynamicObject).%FromJSON($system.Util.GetEnviron("BR_BODY")),result=##class(BasketRescue.CoverageReview).Apply(cmd,$system.Util.GetEnviron("BR_ACTOR"),+$system.Util.GetEnviron("BR_SUPERVISOR")) write !,"BR_RESULT ",result.%ToJSON(),! } catch e { zhalt 1 }
+ halt
+"""
+LIST_COMMAND = """ write !,"BR_RESULT ",##class(BasketRescue.CoverageReview).List().%ToJSON(),!
+ halt
+"""
 ASSETS = {"": ("index.html", "text/html")}
-for name in ("desk-rules.js", "desk-ai.js", "desk.js", "app.js", "suppliers.js", "command.js", "lifecycle.js", "forecast.js", "rescue.js",
+for name in ("coverage.js", "coverage-risk.js", "coverage-view.js", "coverage-review.js", "desk-rules.js", "desk-ai.js", "desk.js", "app.js", "suppliers.js", "command.js", "lifecycle.js", "forecast.js", "rescue.js",
              "i18n.js", "i18n-command.js", "i18n-purchase.js", "i18n-warehouse.js"):
     ASSETS[name] = (name, "text/javascript")
 ASSETS["sales.json"] = ("sales.json", "application/json")
-for name in ("desk.css", "styles.css", "command.css"):
+for name in ("coverage.css", "desk.css", "styles.css", "command.css"):
     ASSETS[name] = (name, "text/css")
 
 
@@ -81,7 +88,7 @@ class Console(BaseHTTPRequestHandler):
         """Require this session's host and an unguessable operator cookie."""
         cookies = SimpleCookie()
         cookies.load(self.headers.get("Cookie", ""))
-        value = cookies.get("br_dispatch")
+        value = cookies.get(self.server.cookie_name)
         return (self.headers.get("Host") == self.server.host and value and
                 hmac.compare_digest(value.value.encode(), self.server.cookie.encode()))
 
@@ -108,10 +115,12 @@ class Console(BaseHTTPRequestHandler):
                     return self.error_json(403, "Start link expired.")
                 self.server.first_link = None
             target = "/basket-rescue/#/orders/" + quote(self.server.order, safe="")
+            if self.server.coverage:
+                target = "/basket-rescue/#/rescue?view=coverage"
             if self.server.decision:
                 target += "?decision=" + self.server.decision
             return self.reply(303, headers=[("Location", target), ("Set-Cookie",
-                "br_dispatch=" + self.server.cookie + "; HttpOnly; SameSite=Strict; Path=/basket-rescue/")])
+                self.server.cookie_name + "=" + self.server.cookie + "; HttpOnly; SameSite=Strict; Path=/basket-rescue/")])
         # Native BI and issue links use the SCO gateway rather than the temporary operator port.
         dashboard = "/csp/sc/_DeepSee.UserPortal.DashboardViewer.zen"
         if path == dashboard or re.fullmatch(r"/api/SC/scdata/v1/issues/[A-Za-z0-9_-]{1,120}", path):
@@ -129,6 +138,8 @@ class Console(BaseHTTPRequestHandler):
         if not path.startswith(base):
             return self.error_json(404, "Unknown page.")
         name = path[len(base):]
+        if name == "coverage-review" and self.server.coverage:
+            return self.run_iris(["docker", "compose", "exec", "-T"], LIST_COMMAND)
         if name=="supplier-journal":
             return self.journal()
         if name in ASSETS:
@@ -151,7 +162,8 @@ class Console(BaseHTTPRequestHandler):
                 with self.server.reader.open(self.server.data_url + "?" + urlsplit(self.path).query, timeout=15) as response:
                     data = json.load(response)
                 data.update(operatorOrder=self.server.order, operatorActor=self.server.actor,
-                            allowWriteoff=self.server.allow_writeoff)
+                            allowWriteoff=self.server.allow_writeoff, coverageReview=self.server.coverage,
+                            coverageSupervisor=self.server.supervisor)
                 return self.reply(200, json.dumps(data).encode())
             except (URLError, ValueError, OSError):
                 return self.error_json(503, "SCO data is unavailable.")
@@ -168,7 +180,10 @@ class Console(BaseHTTPRequestHandler):
         script = IRIS_COMMAND
         save_decision = self.path == "/basket-rescue/rescue-decisions"
         journal = self.path == "/basket-rescue/supplier-journal"
-        if journal or save_decision or self.path == "/basket-rescue/actions/" + self.server.order + "/lifecycle":
+        review = self.path == "/basket-rescue/coverage-review"
+        if review != self.server.coverage:
+            return self.error_json(403, "Wrong session scope.")
+        if review or journal or save_decision or self.path == "/basket-rescue/actions/" + self.server.order + "/lifecycle":
             if self.headers.get_content_type() != "application/json":
                 return self.error_json(415, "Send a JSON object.")
             try:
@@ -185,6 +200,9 @@ class Console(BaseHTTPRequestHandler):
             command.extend(["-e", "BR_BODY=" + json.dumps(body, ensure_ascii=True),
                             "-e", "BR_WRITE_OFF=" + str(int(self.server.allow_writeoff))])
             script = SAVE_COMMAND if save_decision else LIFECYCLE_COMMAND
+            if review:
+                command.extend(["-e", "BR_SUPERVISOR=" + str(int(self.server.supervisor))])
+                script = REVIEW_COMMAND
         else:
             match = re.fullmatch(r"/basket-rescue/actions/([^/]+)/(quote|confirm|ship|receive|assemble|dispatch)(?:/([1-9][0-9]{0,17}))?", self.path)
             if not match or match[1] != self.server.order or (match[2] != "quote") != bool(match[3]):
@@ -196,6 +214,10 @@ class Console(BaseHTTPRequestHandler):
                 return self.error_json(400, "Invalid decision identifier.")
             command.extend(["-e", "BR_DECISION=" + decision])
             command.extend(["-e", "BR_ACTION=" + match[2], "-e", "BR_PLAN=" + (match[3] or "")])
+        return self.run_iris(command, script)
+
+    def run_iris(self, command, script):
+        """仅执行内置的 IRIS 入口，解析固定响应前缀。"""
         command.extend(["sco", "iris", "session", "IRIS", "-U", "SC"])
         try:
             run = subprocess.run(command, cwd=ROOT, input=script, capture_output=True,
@@ -209,7 +231,9 @@ class Console(BaseHTTPRequestHandler):
 def main():
     """Authorize a single order for the lifetime of this foreground process."""
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("order")
+    parser.add_argument("order", nargs="?", default="")
+    parser.add_argument("--coverage-review", action="store_true", help="Open the isolated kit review session")
+    parser.add_argument("--supervisor", action="store_true", help="Allow final confirmation in this review session")
     parser.add_argument("--port", type=int, default=52874)
     parser.add_argument("--actor", default="Local operator", help="Display name recorded in the order history")
     parser.add_argument("--allow-writeoff", action="store_true", help="Allow this operator to resolve a recorded shortage by write-off")
@@ -219,7 +243,11 @@ def main():
         parser.error("Supply a valid decision identifier.")
     if not args.actor.strip() or len(args.actor) > 60 or not args.actor.isprintable():
         parser.error("Supply a printable actor name up to 60 characters.")
-    if not re.fullmatch(r"[A-Za-z0-9_-]{1,60}", args.order):
+    if args.coverage_review and (args.order or args.decision or args.allow_writeoff):
+        parser.error("Use a separate coverage session.")
+    if args.supervisor and not args.coverage_review:
+        parser.error("Supervisor approval requires --coverage-review.")
+    if not args.coverage_review and not re.fullmatch(r"[A-Za-z0-9_-]{1,60}", args.order):
         parser.error("Use an order ID containing letters, digits, underscores or hyphens.")
     gateway = int(os.getenv("BASKET_RESCUE_WEB_PORT", "52873"))
     with LocalSession(("127.0.0.1", args.port), Console) as server:
@@ -231,6 +259,9 @@ def main():
         server.actor = args.actor.strip()
         server.allow_writeoff = args.allow_writeoff
         server.first_link = secrets.token_urlsafe(32)
+        server.coverage = args.coverage_review
+        server.supervisor = args.supervisor
+        server.cookie_name = "br_dispatch_" + str(server.server_port)
         server.cookie = secrets.token_urlsafe(32)
         server.start_lock = Lock()
         print(f"http://{server.host}/start/{server.first_link}", flush=True)

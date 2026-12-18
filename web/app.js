@@ -513,7 +513,7 @@
     const button=event.target.closest('button');
     if (!button) return;
     if (button.hasAttribute('data-refresh')) refresh();
-    else if (button.dataset.action) submitAction(button.dataset.order,button.dataset.action,button.dataset.receipt);
+    else if (button.dataset.action && button.dataset.order) submitAction(button.dataset.order,button.dataset.action,button.dataset.receipt);
     else if (button.dataset.scenario) {
       selectedScenario=button.dataset.scenario;
       render();
@@ -521,7 +521,8 @@
     }
   });
   // Refresh the current queue filter after signature or handoff to keep counts aligned with receipts.
-  document.addEventListener('basket-lifecycle-updated',refresh);
+  // 接管履约提交后的渲染，队列和订单明细同时读取最新版本。
+  document.addEventListener('basket-lifecycle-updated',event=>{event.preventDefault();refresh()});
   window.addEventListener('hashchange',()=>{ selectedScenario='on-time'; refresh(); window.scrollTo(0,0); });
   refresh();
 })();

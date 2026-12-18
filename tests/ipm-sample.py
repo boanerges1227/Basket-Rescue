@@ -16,12 +16,21 @@ def main():
     root = Path(__file__).resolve().parents[1]
     port = os.environ.get('BASKET_RESCUE_WEB_PORT', '52903')
     base = f'http://127.0.0.1:{port}/basket-rescue/'
-    assets = ('desk.js','desk-rules.js','desk-ai.js','desk.css','sales.json','index.html', 'app.js', 'suppliers.js', 'styles.css', 'command.js', 'command.css',
+    assets = ('coverage.js','coverage-risk.js','coverage-review.js','coverage-view.js','coverage.css','docs.js',
+              'desk.js','desk-rules.js','desk-ai.js','desk.css','sales.json','index.html', 'app.js', 'suppliers.js', 'styles.css', 'command.js', 'command.css',
               'lifecycle.js', 'forecast.js', 'rescue.js', 'i18n.js', 'i18n-command.js', 'i18n-purchase.js', 'i18n-warehouse.js')
     for name in assets:
         route = '' if name == 'index.html' else name
         with urlopen(base + route, timeout=15) as response:
             assert response.read() == (root / 'web' / name).read_bytes(), name
+    # 核验真实安装内容，防止归档缺少新版批次字段或匿名入口混入写请求。
+    with urlopen(base + 'sales.json',timeout=15) as response:
+        sales = json.load(response)
+    assert len(sales['lots']) == 120 and len(sales['snapshotHash']) == 64 and sales['totals'][2] == 113
+    with urlopen(base + 'openapi.json',timeout=15) as response:
+        paths = json.load(response)['paths']
+    assert len(paths)==10 and all(set(value)=={'get'} for value in paths.values())
+    assert 'coverage-review' not in str(paths)
     with urlopen(base + 'forecast-data', timeout=15) as response:
         assert response.read() == (root / 'data' / 'forecast-replay.json').read_bytes(), 'forecast-replay.json'
     with urlopen(base + 'data', timeout=15) as response:

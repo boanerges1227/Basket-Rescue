@@ -7,6 +7,11 @@ Parameter UseSession As %Integer = 0;
 XData UrlMap
 {
 <Routes>
+  <Route Url="/coverage.js" Method="GET" Call="CoverageScript"/>
+  <Route Url="/coverage-risk.js" Method="GET" Call="CoverageRiskScript"/>
+  <Route Url="/coverage-review.js" Method="GET" Call="CoverageReviewScript"/>
+  <Route Url="/coverage-view.js" Method="GET" Call="CoverageViewScript"/>
+  <Route Url="/coverage.css" Method="GET" Call="CoverageStyle"/>
   <Route Url="/desk-rules.js" Method="GET" Call="DeskRules"/>
   <Route Url="/desk-ai.js" Method="GET" Call="DeskAI"/>
   <Route Url="/desk.js" Method="GET" Call="DeskScript"/>
@@ -63,6 +68,21 @@ ClassMethod Asset(name As %String, mime As %String) As %Status [ Private ]
     do file.OutputToDevice()
     quit $$$OK
 }
+
+/// 提供齐套决策台只读资源 coverage.js。
+ClassMethod CoverageScript() As %Status { quit ..Asset("coverage.js","application/javascript; charset=utf-8") }
+
+/// 提供齐套决策台只读资源 coverage-risk.js。
+ClassMethod CoverageRiskScript() As %Status { quit ..Asset("coverage-risk.js","application/javascript; charset=utf-8") }
+
+/// 提供齐套决策台只读资源 coverage-review.js。
+ClassMethod CoverageReviewScript() As %Status { quit ..Asset("coverage-review.js","application/javascript; charset=utf-8") }
+
+/// 提供齐套决策台只读资源 coverage-view.js。
+ClassMethod CoverageViewScript() As %Status { quit ..Asset("coverage-view.js","application/javascript; charset=utf-8") }
+
+/// 提供齐套决策台只读资源 coverage.css。
+ClassMethod CoverageStyle() As %Status { quit ..Asset("coverage.css","text/css; charset=utf-8") }
 
 /// 只读提供决策台资源 desk-rules.js。
 ClassMethod DeskRules() As %Status { quit ..Asset("desk-rules.js","application/javascript; charset=utf-8") }

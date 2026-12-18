@@ -37,7 +37,14 @@ const base = process.argv[2] || 'http://127.0.0.1:52960/';
     await visit(process.env.BR_DOCS_PATH || 'docs.html');
     await page.getByRole('button',{name:'Run query'}).click();
     await see('HTTP 200');
+    // 静态样例不提供需要已保存决策编号的两个查询。
+    const routeCount=await page.locator('#routes button').count();
+    assert.equal(routeCount, process.env.BR_DOCS_PATH==='docs'?10:8);
+    console.log('GET controls',routeCount);
     assert.equal(JSON.parse(await page.locator('pre').innerText()).lot.available,93);
+    await page.locator('#routes button').filter({hasText:'/sales.json'}).click();
+    await page.getByRole('button',{name:'Run query'}).click();
+    await see('2026-12-11 · Open orders 113');
     await page.locator('#routes button').filter({hasText:'/suppliers'}).click();
     await page.getByRole('button',{name:'Run query'}).click();
     await see('SUP-0003 · Outstanding 8');
@@ -61,6 +68,11 @@ const base = process.argv[2] || 'http://127.0.0.1:52960/';
     await page.locator('.res-controls select').selectOption('BR14-A');
     await see('Recommended');
     await page.locator('[data-strategy="deadline"] strong').filter({hasText:'Recommended'}).waitFor();
+    // 公开快照可逐单试算，但不能创建本机复核任务。
+    await visit('#/rescue?view=coverage');
+    await page.locator('#cv-min').waitFor();
+    assert.deepEqual(await page.locator('#cv-A, #cv-B, #cv-C').allTextContents(),['104','108','108']);
+    assert.equal(await page.locator('[data-action=create]').count(),0);
     assert.deepEqual(errors,[]);
     console.log('PASS: freight threshold, protected order, no browser errors or write requests');
   } finally { await browser.close(); }

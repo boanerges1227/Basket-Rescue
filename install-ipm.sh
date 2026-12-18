@@ -28,6 +28,10 @@ compose() {
     fi
     docker compose -f compose.yaml -f compose.ipm.yaml "$@"
 }
+# 外部安装包跳过本地打包，需从已校验的本地 CSV 生成操作台和测试共用的销售快照。
+if [ -n "$archive" ]; then
+    python3 sales.py
+fi
 compose up -d
 attempt=0
 until compose exec -T sco iris session IRIS -U SC <<'COS' 2>/dev/null | grep -qx BR_SCO_READY

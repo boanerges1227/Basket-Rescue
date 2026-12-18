@@ -1,8 +1,14 @@
 # Basket Rescue｜节日礼篮交付调度台
 
-**Basket Rescue 1.6.0** · [决策台使用与本地验收](docs/decision-desk.md) · [发布包及校验文件](https://github.com/boanerges1227/Basket-Rescue/releases/tag/v1.6.0)。
+**Basket Rescue 1.7.0** · [决策台使用与本地验收](docs/decision-desk.md) · [已发布的 v1.7.0 及校验文件](https://github.com/boanerges1227/Basket-Rescue/releases/tag/v1.7.0)。
 
 [English](README.md) · 简体中文 · [YouTube 演示（英文字幕，3 分 17 秒）](https://youtu.be/nSJodJRw3bY)
+
+## 保留原来的 104 单，再配齐 4 单，需要多少拐杖糖？
+
+可直接[在线试算](https://boanerges1227.github.io/Basket-Rescue/#/rescue?view=coverage)，或在独立环境运行 `./start.sh`，打开[整单齐套试算](http://127.0.0.1:52873/basket-rescue/#/rescue?view=coverage)，也可以从销售对账进入。12 月 11 日的 CrunchCo 快照有 113 张欠发订单。全部齐套要补 16 包，保留原排单并达到 108 单只需补 **5 包**。
+
+将承诺数量设为 5，模拟收货量设为 3。按合格实收只能齐套 107 单，达标还差 2 包。点击「查看实收方案」检查具体订单，展开明细查看各批次扣量。可以导出 JSON 凭据，或按[操作员说明](docs/decision-desk.md#coverage)进入独立的 SCO 复核与交班会话。
 
 **Basket Rescue** 可以从一条采购 ETA 变更追到受影响的销售订单。从指挥台或采购预测打开「多单联动救援」，设置运费上限或必保订单，对照两种策略如何分配同一批库存。展开订单可以查看缺口、预计齐套时间以及与哪些订单争用货源。[本地验收记录](docs/acceptance-1.4.md)
 
@@ -86,15 +92,32 @@ python3 tests/web-lots.py
 
 试算按最晚装配开始时间、优先级从高到低、订单号升序分配库存。无法凑齐整单时，所有组件留给后续订单。重复事件返回原决定；同一事件编号更改输入、场景版本跳号都会被拒绝。使用其他合成数据时，把 JSON 放在 `data/` 下，在 `preview` 或 `replay` 后附文件名。
 
-## 安装已发布的 IPM 包
+## 本地验收 v1.7.0 安装包
 
-在 [v1.6.0 源码目录](https://github.com/boanerges1227/Basket-Rescue/tree/v1.6.0)中使用 Docker Compose、curl 和 Python 3.10+ 运行以下命令。安装脚本默认启动独立的 SCO 实例，在 SC 命名空间执行 `zpm "load /tmp/basket-rescue.tgz"` 并导入样本。
+选择全新的 Compose 项目和空闲端口。已有本地包时保留配套的 `dist/SHA256SUMS` 并跳过打包命令。从源码独立构建且没有配套校验文件时，将校验命令替换为 `shasum -a 256 dist/basket-rescue-1.7.0.tgz` 以记录摘要。
 
 ```sh
-curl -fL https://github.com/boanerges1227/Basket-Rescue/releases/download/v1.6.0/basket-rescue-1.6.0.tgz -o basket-rescue-1.6.0.tgz
-curl -fL https://github.com/boanerges1227/Basket-Rescue/releases/download/v1.6.0/SHA256SUMS -o SHA256SUMS
+export COMPOSE_PROJECT_NAME=br17ipmqa
+export BASKET_RESCUE_WEB_PORT=52975
+python3 package-ipm.py
+(cd dist && shasum -a 256 -c SHA256SUMS)
+./install-ipm.sh ./dist/basket-rescue-1.7.0.tgz
+python3 tests/ipm-sample.py
+```
+
+首次过账前运行样本检查，逐文件比对安装结果并核对 10 个 GET 操作。操作员会话须沿用同一项目名与端口。
+
+## 安装已发布的 IPM 包
+
+在 [v1.7.0 源码目录](https://github.com/boanerges1227/Basket-Rescue/tree/v1.7.0)中使用 Docker Compose、curl 和 Python 3.10+ 运行以下命令。安装脚本默认启动独立的 SCO 实例，在 SC 命名空间执行 `zpm "load /tmp/basket-rescue.tgz"` 并导入样本。
+
+```sh
+export COMPOSE_PROJECT_NAME=br17-ipm-release
+export BASKET_RESCUE_WEB_PORT=52903
+curl -fL https://github.com/boanerges1227/Basket-Rescue/releases/download/v1.7.0/basket-rescue-1.7.0.tgz -o basket-rescue-1.7.0.tgz
+curl -fL https://github.com/boanerges1227/Basket-Rescue/releases/download/v1.7.0/SHA256SUMS -o SHA256SUMS
 shasum -a 256 -c SHA256SUMS
-./install-ipm.sh ./basket-rescue-1.6.0.tgz
+./install-ipm.sh ./basket-rescue-1.7.0.tgz
 python3 tests/ipm-sample.py
 ```
 
@@ -106,7 +129,7 @@ python3 tests/ipm-sample.py
 
 已向 SCO 官方仓库提交两份可复现的问题报告。[#96](https://github.com/intersystems-community/sco-bug-reports/issues/96) 记录了直接关联仓库的告警缺少国家信息的情况。[#97](https://github.com/intersystems-community/sco-bug-reports/issues/97) 记录了计算运输告警影响金额时输出流出现额外诊断文字的问题。两组样本均在 ARM64 和 x86-64 上复现，测试结束后回滚。2026 年 12 月 17 日已完成官方问卷，主办方可按第 11 题中的项目地址核对。
 
-[英文 README 的 Bonus Table](https://github.com/boanerges1227/Basket-Rescue#bonus-table) 列出了申领项及验证步骤。安装包和在线演示对应 v1.6.0，部分历史验证证据对应 v1.4.0。[早班实机演示（YouTube，英文字幕，3 分 17 秒）](https://youtu.be/nSJodJRw3bY)（[下载 MP4](https://github.com/boanerges1227/Basket-Rescue/releases/download/ipm-v1.5.0/holiday-rush-walkthrough-v1.5.0.mp4)）使用 v1.5.0 预发布版，展示交货延迟后如何分配库存、选择订单并核对客户签收。
+[英文 README 的 Bonus Table](https://github.com/boanerges1227/Basket-Rescue#bonus-table) 列出了申领项及验证步骤。安装包和在线演示对应 v1.7.0，部分历史验证证据对应 v1.4.0。[早班实机演示（YouTube，英文字幕，3 分 17 秒）](https://youtu.be/nSJodJRw3bY)（[下载 MP4](https://github.com/boanerges1227/Basket-Rescue/releases/download/ipm-v1.5.0/holiday-rush-walkthrough-v1.5.0.mp4)）使用 v1.5.0 预发布版，展示交货延迟后如何分配库存、选择订单并核对客户签收。
 
 [逐项证据与验收指南](docs/contest-evidence.md)汇总了 12 项加分对应的复现操作、预期结果、版本选择和公开文件校验值。[1.4.0 安装指南](docs/ipm.md#install-the-contest-140-package)包含重新验证过的干净环境安装步骤。
 
