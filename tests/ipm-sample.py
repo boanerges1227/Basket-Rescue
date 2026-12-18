@@ -16,7 +16,7 @@ def main():
     root = Path(__file__).resolve().parents[1]
     port = os.environ.get('BASKET_RESCUE_WEB_PORT', '52903')
     base = f'http://127.0.0.1:{port}/basket-rescue/'
-    assets = ('coverage.js','coverage-risk.js','coverage-review.js','coverage-view.js','coverage.css','docs.js',
+    assets = ('dual.js','dual.css','inbound.json','coverage.js','coverage-risk.js','coverage-review.js','coverage-view.js','coverage.css','docs.js',
               'desk.js','desk-rules.js','desk-ai.js','desk.css','sales.json','index.html', 'app.js', 'suppliers.js', 'styles.css', 'command.js', 'command.css',
               'lifecycle.js', 'forecast.js', 'rescue.js', 'i18n.js', 'i18n-command.js', 'i18n-purchase.js', 'i18n-warehouse.js')
     for name in assets:
@@ -29,7 +29,7 @@ def main():
     assert len(sales['lots']) == 120 and len(sales['snapshotHash']) == 64 and sales['totals'][2] == 113
     with urlopen(base + 'openapi.json',timeout=15) as response:
         paths = json.load(response)['paths']
-    assert len(paths)==10 and all(set(value)=={'get'} for value in paths.values())
+    assert len(paths)==11 and '/inbound.json' in paths and all(set(value)=={'get'} for value in paths.values())
     assert 'coverage-review' not in str(paths)
     with urlopen(base + 'forecast-data', timeout=15) as response:
         assert response.read() == (root / 'data' / 'forecast-replay.json').read_bytes(), 'forecast-replay.json'

@@ -32,6 +32,7 @@
 
   // Derive the decision directly from the response. 只展示本次返回的业务结论。
   function explain(data) {
+    if (Array.isArray(data.rows) && data.manifest) return data.day + (zh() ? ' · 未签收发运行 ' : ' · Unconfirmed lines ') + data.rows.length;
     if (data.lot) return data.item + ' · ' + data.lot.available + ' ' + data.lot.unit + ' · ' + data.lot.expiresOn;
     if (data.orders) return data.supplier + (zh() ? ' · 待追单 ' : ' · Outstanding ') +
       data.orders.filter(row => row.status === 'outstanding').length;
@@ -85,8 +86,8 @@
   async function init() {
     const spec = await (await fetch('./openapi.json')).json();
     const routes = Object.entries(spec.paths).filter(([route,item]) =>
-      // 允许销售快照的固定文件名，不放开任意带点路径。
-      (route === '/sales.json' || /^\/[a-zA-Z0-9_{}\/-]+$/.test(route)) && item.get);
+      // 允许销售和在途快照的固定文件名，不放开任意带点路径。
+      (['/sales.json','/inbound.json'].includes(route) || /^\/[a-zA-Z0-9_{}\/-]+$/.test(route)) && item.get);
     routes.sort(([a],[b]) => Number(b === '/lots/next') - Number(a === '/lots/next'));
     for (const [route,{get:op}] of routes) {
       if (op['x-zh']) BasketI18n.add({[op.summary]:op['x-zh']});

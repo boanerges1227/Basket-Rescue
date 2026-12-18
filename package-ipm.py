@@ -21,8 +21,7 @@ def stable_metadata(member):
 def build_archive(output):
     """Map flat ObjectScript sources into the package directory IPM expects."""
     import sales
-    import json
-    (ROOT/"web/sales.json").write_text(json.dumps(sales.build(),separators=(",",":")))
+    sales.write_web()
     entries = [(ROOT / name, name) for name in ("module.xml", "LICENSE")]
     for directory in ("ipm", "ipm/cls", "ipm/cls/BasketRescue"):
         entries.append((ROOT / "src", directory))

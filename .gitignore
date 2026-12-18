@@ -23,4 +23,5 @@ node_modules/
 WORKLOG.md
 # 本地重建的销售投影和独立验收记录
 /web/sales.json
+/web/inbound.json
 /.local/

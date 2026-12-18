@@ -1,4 +1,4 @@
-# Basket Rescue 1.7.0 · Decision desk / 决策台
+# Basket Rescue 1.8.0 · Decision desk / 决策台
 
 ## Local setup / 本地运行
 
@@ -7,18 +7,18 @@ Use Python 3.10+ and Docker Compose with the SCO and Web Gateway images describe
 使用 Python 3.10 以上版本和主文档指定的 Docker Compose 镜像。每个演练库使用独立项目名和本机端口，同一环境后续命令保持这两项设置不变。
 
 ```sh
-export COMPOSE_PROJECT_NAME=br17local
-export BASKET_RESCUE_WEB_PORT=52973
+export COMPOSE_PROJECT_NAME=br18source
+export BASKET_RESCUE_WEB_PORT=53073
 ./start.sh
 ```
 
-[Decision desk / 本地决策台](http://127.0.0.1:52973/basket-rescue/#/rescue?budget=20)
+[Decision desk / 本地决策台](http://127.0.0.1:53073/basket-rescue/#/rescue?budget=20)
 
 <a id="coverage"></a>
 
 ## Whole-order coverage / 整单齐套试算
 
-[Open kit coverage / 打开试算](http://127.0.0.1:52973/basket-rescue/#/rescue?view=coverage)
+[Open kit coverage / 打开试算](http://127.0.0.1:53073/basket-rescue/#/rescue?view=coverage)
 
 Select December 11, **Requested ship date**, target 108 and zero displaced orders. From Sales or Handover, use **Check whole-order coverage**. Order details link each basket line to the recipe and lot picks. Expand the component section for expiry exclusions. **Committed ship date** selects 97 open orders, 95 shared with the requested-date group. Choose a target within the selected pool.
 
@@ -33,11 +33,11 @@ Select December 11, **Requested ship date**, target 108 and zero displaced order
 
 1. In B, filter changes to CUST009 to see one order gained and one displaced. Protect a specific order in C. Reset to compare allowing 0, 1, 2 or 3 displacements. The minimum drops from 5 to 3, 1 and 0 packs. With A protected, the next four orders need 1 + 1 + 1 + 2. Four packs cover only 107 orders.
 2. Promise five, accept three and ask **Partial receipt**. Two outstanding packs count only in the projection. Inspect the receipt plan, then change the receipt evidence to late or missing lot ID. Check the JSON export and the current input fingerprint.
-3. Wait until December 14 without earlier packing or movements. The 149 orders require 202 baskets. PART001 is short 63, and 93 units of PART004 age out. On December 16 shortages of 78 and 2 stop the single-component estimate. An outdoor alert alone does not put lots on hold.
+3. Wait until December 14 without earlier packing or movements. The 149 orders require 202 baskets. PART001 is short 63, and 93 units of PART004 age out. On December 16 shortages of 78 and 2 open the [two-part comparison](dual-coverage.md). An outdoor alert alone does not put lots on hold.
 
 1. 选择 B，搜索 CUST009 可见同一门店有一张新增单和一张被挤掉的订单。可将指定订单设为 C 的必保单。重置后依次允许改排 0、1、2、3 单，最低补货量为 5、3、1、0 包。保护原单时，新增 4 单至少要 1 + 1 + 1 + 2 包，只补 4 包只能齐套 107 单。
 2. 输入承诺 5、实收 3，点「部分实收」并查看实收名单。剩余 2 包只在预计列计入。切到次日到仓或批号待核实，比较结果。导出的 JSON 包含所有原始订单 ID、约束、库存和凭据指纹。
-3. 假设期间不包装也不进出库。等到 12 月 14 日共有 149 单、202 篮，PART001 缺 63 包，PART004 有 93 件不再符合效期规则。16 日两种物料分别缺 78 和 2，停用单料反推。室外告警只触发巡检提示。
+3. 假设期间不包装也不进出库。等到 12 月 14 日共有 149 单、202 篮，PART001 缺 63 包，PART004 有 93 件不再符合效期规则。16 日两种物料分别缺 78 和 2，可[对照双料路线](dual-coverage.md)。室外告警只触发巡检提示。
 
 The source is fixed to December 11. Shipments through that date reduce demand. Only standard recipes and lots with more than 21 days remaining qualify. No external reservations, labor, delivery times or purchase-to-sales assignments are assumed. A is a simulated schedule. This calculation never posts stock or promises a customer delivery.
 

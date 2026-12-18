@@ -39,12 +39,15 @@ const base = process.argv[2] || 'http://127.0.0.1:52960/';
     await see('HTTP 200');
     // 静态样例不提供需要已保存决策编号的两个查询。
     const routeCount=await page.locator('#routes button').count();
-    assert.equal(routeCount, process.env.BR_DOCS_PATH==='docs'?10:8);
+    assert.equal(routeCount, process.env.BR_DOCS_PATH==='docs'?11:9);
     console.log('GET controls',routeCount);
     assert.equal(JSON.parse(await page.locator('pre').innerText()).lot.available,93);
     await page.locator('#routes button').filter({hasText:'/sales.json'}).click();
     await page.getByRole('button',{name:'Run query'}).click();
     await see('2026-12-11 · Open orders 113');
+    await page.locator('#routes button').filter({hasText:'/inbound.json'}).click();
+    await page.getByRole('button',{name:'Run query'}).click();
+    await see('2026-12-11 · Unconfirmed lines 21');
     await page.locator('#routes button').filter({hasText:'/suppliers'}).click();
     await page.getByRole('button',{name:'Run query'}).click();
     await see('SUP-0003 · Outstanding 8');

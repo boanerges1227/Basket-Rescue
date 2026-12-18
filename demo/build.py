@@ -71,6 +71,7 @@ def build():
     import subprocess, sys
     subprocess.run([sys.executable, str(ROOT/"sales.py")],check=True)
     shutil.copy(WEB/"sales.json",OUT)
+    shutil.copy(WEB/"inbound.json",OUT)
     details()
     inventory()
     shutil.copy(ROOT/'data'/'forecast-replay.json', OUT/'forecast.json')

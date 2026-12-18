@@ -6,8 +6,8 @@ This guide connects each [Holiday Rush bonus](https://community.intersystems.com
 
 | Review target | Version | Entry point |
 |---|---|---|
-| Kit coverage and local checks | v1.7.0 | [Local build](../README.md#verify-a-local-v170-ipm-build) · [Online demo](https://boanerges1227.github.io/Basket-Rescue/#/rescue?view=coverage) · [Operator guide](decision-desk.md#coverage) |
-| Published IPM archive and its sample tests | v1.7.0 | [Release and SHA-256](https://github.com/boanerges1227/Basket-Rescue/releases/tag/v1.7.0) · [Installation](../README.md#install-the-published-ipm-package) |
+| Kit coverage and local checks | v1.8.0 | [Local build](../README.md#verify-a-local-v180-ipm-build) · [Online demo (v1.7.0)](https://boanerges1227.github.io/Basket-Rescue/#/rescue?view=coverage) · [Operator guide](decision-desk.md#coverage) |
+| Published IPM archive and its sample tests | v1.8.0 | [Release and SHA-256](https://github.com/boanerges1227/Basket-Rescue/releases/tag/v1.8.0) · [Installation](../README.md#install-the-published-ipm-package) |
 | Earlier clean-install evidence | v1.4.0 | [Historical installation with checksum](ipm.md#install-the-contest-140-package) |
 | API explorer, Tableau builder and public replay | main | [Source build and export](contest-review.md#reproduce-the-review-build) |
 | Recorded morning workflow | ipm-v1.5.0 preview | [YouTube recording](https://youtu.be/nSJodJRw3bY) |
@@ -23,9 +23,9 @@ The v1.4.0 archive predates the API explorer. Use main when reviewing that featu
 | Business Intelligence Visualization | 3 | [Tableau workbook](https://boanerges1227.github.io/Basket-Rescue/BasketRescue.twbx), [native Reader steps](contest-review.md#tableau-supplier-review), [SCO export code](../demo/export.py). Open Follow up and choose SUP-0003, then SUP-0001. | Eight and four outstanding orders. The packaged CSV contains 1,510 distinct purchase IDs and matches all 24 supplier/outcome groups. |
 | Embedded Python | 3 | [BuildFacts](../src/SupplierImport.cls), [supplier test](../tests/SupplierTest.cls). Run `./tests/supplier.sh`. | `BR_SUPPLIER_OK`. Native SCO records, the cube and the Business KPI agree on 1,006 of 1,267 due orders, or 79.40% on time in full. |
 | Docker Container Usage | 2 | [Compose configuration](../compose.yaml), `./start.sh`, [warehouse walkthrough](../README.md#five-minute-warehouse-walkthrough). | The gateway serves the console, SCO loads the sample and the weather replay produces a native issue. |
-| IPM Package Deployment | 2 | [Public v1.7.0 archive](https://github.com/boanerges1227/Basket-Rescue/releases/download/v1.7.0/basket-rescue-1.7.0.tgz), [matching installation commands](../README.md#install-the-published-ipm-package). | `BR_IPM_DEMO_OK` and two sample-test `PASS` lines. SCO has no host application-source mount during this installation. |
+| IPM Package Deployment | 2 | [Public v1.8.0 archive](https://github.com/boanerges1227/Basket-Rescue/releases/download/v1.8.0/basket-rescue-1.8.0.tgz), [matching installation commands](../README.md#install-the-published-ipm-package). | `BR_IPM_DEMO_OK` and two sample-test `PASS` lines. SCO has no host application-source mount during this installation. |
 | Online Demo | 2 | [Compare 104 and 108 orders](https://boanerges1227.github.io/Basket-Rescue/#/rescue?view=coverage) or [open the guest rescue workspace](https://boanerges1227.github.io/Basket-Rescue/#/rescue). No account required. Set freight to 19, then 20, then protect BR14-A. | No eligible strategy at 19. At 20, two orders can share ten units. Protecting A changes the recommendation to the deadline strategy. |
-| Implement an InterSystems Community Idea | 4 | [Community Opportunity DPI-I-767](https://ideas.intersystems.com/ideas/DPI-I-767), [interactive explorer](https://boanerges1227.github.io/Basket-Rescue/docs.html), [route-generation test](../tests/ApiDocsTest.cls). Run `sh tests/api-docs.sh` on main. | `BR_API_DOCS_OK`. Newly introduced read routes appear, path parameters are required and deleted routes disappear. The local v1.7.0 check verifies ten live GET operations and eight guest controls. The two decision-ID queries require saved local decisions. |
+| Implement an InterSystems Community Idea | 4 | [Community Opportunity DPI-I-767](https://ideas.intersystems.com/ideas/DPI-I-767), [interactive explorer](https://boanerges1227.github.io/Basket-Rescue/docs.html), [route-generation test](../tests/ApiDocsTest.cls). Run `sh tests/api-docs.sh` on main. | `BR_API_DOCS_OK`. Newly introduced read routes appear, path parameters are required and deleted routes disappear. The local v1.8.0 check verifies eleven live GET operations and nine guest controls in the local static build. The two decision-ID queries require saved local decisions. |
 | Find a Bug in SCO | 3 | [First report, #96](https://github.com/intersystems-community/sco-bug-reports/issues/96), [second report, #97](https://github.com/intersystems-community/sco-bug-reports/issues/97). Run the standalone examples in SC. | A Location issue loses its country while the inventory case retains it. The shipment value calculation writes diagnostics between explicit BEGIN/END markers. Both examples roll back their fixtures. |
 | Complete the Survey | 1 | [Official survey](https://forms.cloud.microsoft/r/AGuRKF5Jpn). Submitted December 17, 2026, with the project URL in question 11. | The organizer can match the submitted response to Basket Rescue. Contact details remain private. |
 | First Article on Developer Community | 2 | [Supplier follow-up article](https://community.intersystems.com/post/which-supplier-gets-first-call-look-1510-purchase-orders). | SCO data, split deliveries, Embedded Python, SQL, screenshots and a specific supplier call decision. |
@@ -60,11 +60,11 @@ The public browser demo was also exercised at freight limits 19 and 20 and with 
 
 ## Verify downloaded files
 
-The current archive and demo files are from the December 18 v1.7.0 build. The v1.4.0 digest is retained for the December 17 installation record.
+The IPM archive is from the December 18 v1.8.0 build. The online demo files below are from v1.7.0. The v1.4.0 digest is retained for the December 17 installation record.
 
 | File | SHA-256 |
 |---|---|
-| basket-rescue-1.7.0.tgz | `d732a3cc025347228ece27ad42ae2bf25a5c6ee47fca666e9dc944818f67a845` |
+| basket-rescue-1.8.0.tgz | `f3542f992e16f923f1e796708d357850b481f785c70b7f60ec6db038b4549d6e` |
 | basket-rescue-1.4.0.tgz | `092faa396d9f5b830ac8580a75f2261dbb96dd77bb06eebfabc556a44df93475` |
 | BasketRescue.twbx | `4b4b451f3b6f121618929b7778cb31bea29b4cdcc81928c61ede75e2e4f9ec4d` |
 | openapi.json | `c6fde543feff91624e7306eec26cbb35cd4ae0472b066b312d2a206cdf465125` |

@@ -34,6 +34,13 @@ const servers=[];
    const pinnedIds=pool.orders.filter(o=>!o.needs.PART001).filter(()=>Math.random()<.35).map(o=>o.id);
    const input={kind:'create',snapshotHash,basis:'requested',target:108,maxLoss:0,packDay:'2026-12-11',
      pinnedIds,heldIds:[],due:'2026-12-11T13:00Z',expectedRevision:0,requestId:randomUUID()};
+   // 即使是获授权的操作员，双料场景也不能创建单料复核工单。
+   await a.page.locator('#cv-dual').click();
+   assert.equal(await a.page.locator('[data-action=create]').count(),0);
+   const blocked=await a.send({...input,packDay:'2026-12-16',target:164,requestId:randomUUID()});
+   assert.equal(blocked.body.error,'scope');
+   assert(blocked.code>=400);
+   await a.page.locator('#cv-reset').click();
    const [one,two]=await Promise.all([a.send(input),b.send({...input,requestId:randomUUID()})]);
    assert.equal(one.code,200,JSON.stringify(one.body));assert.equal(two.code,200);
    const id=one.body.issueId;assert.ok(id);assert.equal(id,two.body.issueId);

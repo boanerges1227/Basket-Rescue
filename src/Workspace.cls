@@ -7,6 +7,9 @@ Parameter UseSession As %Integer = 0;
 XData UrlMap
 {
 <Routes>
+  <Route Url="/dual.js" Method="GET" Call="DualScript"/>
+  <Route Url="/dual.css" Method="GET" Call="DualStyle"/>
+  <Route Url="/inbound.json" Method="GET" Call="InboundSnapshot"/>
   <Route Url="/coverage.js" Method="GET" Call="CoverageScript"/>
   <Route Url="/coverage-risk.js" Method="GET" Call="CoverageRiskScript"/>
   <Route Url="/coverage-review.js" Method="GET" Call="CoverageReviewScript"/>
@@ -71,6 +74,15 @@ ClassMethod Asset(name As %String, mime As %String) As %Status [ Private ]
 
 /// 提供齐套决策台只读资源 coverage.js。
 ClassMethod CoverageScript() As %Status { quit ..Asset("coverage.js","application/javascript; charset=utf-8") }
+
+/// 双料只读试算器。
+ClassMethod DualScript() As %Status { quit ..Asset("dual.js","application/javascript; charset=utf-8") }
+
+/// 双料复核布局。
+ClassMethod DualStyle() As %Status { quit ..Asset("dual.css","text/css; charset=utf-8") }
+
+/// 采购跟进快照，未签收发运不抵扣库存。
+ClassMethod InboundSnapshot() As %Status { quit ..Asset("inbound.json","application/json; charset=utf-8") }
 
 /// 提供齐套决策台只读资源 coverage-risk.js。
 ClassMethod CoverageRiskScript() As %Status { quit ..Asset("coverage-risk.js","application/javascript; charset=utf-8") }

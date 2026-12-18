@@ -38,11 +38,12 @@ LIST_COMMAND = """ write !,"BR_RESULT ",##class(BasketRescue.CoverageReview).Lis
  halt
 """
 ASSETS = {"": ("index.html", "text/html")}
-for name in ("coverage.js", "coverage-risk.js", "coverage-view.js", "coverage-review.js", "desk-rules.js", "desk-ai.js", "desk.js", "app.js", "suppliers.js", "command.js", "lifecycle.js", "forecast.js", "rescue.js",
+for name in ("dual.js", "coverage.js", "coverage-risk.js", "coverage-view.js", "coverage-review.js", "desk-rules.js", "desk-ai.js", "desk.js", "app.js", "suppliers.js", "command.js", "lifecycle.js", "forecast.js", "rescue.js",
              "i18n.js", "i18n-command.js", "i18n-purchase.js", "i18n-warehouse.js"):
     ASSETS[name] = (name, "text/javascript")
+ASSETS["inbound.json"] = ("inbound.json", "application/json")
 ASSETS["sales.json"] = ("sales.json", "application/json")
-for name in ("coverage.css", "desk.css", "styles.css", "command.css"):
+for name in ("dual.css", "coverage.css", "desk.css", "styles.css", "command.css"):
     ASSETS[name] = (name, "text/css")
 
 

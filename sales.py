@@ -153,6 +153,16 @@ def build():
     return doc
 
 
+def write_web():
+    """独立校验两份清单，保留原销售指纹及旧单据重算口径。"""
+    import forecast
+    import inbound
+    sales = build()
+    rows = inbound.build(forecast.read_inputs(), DAY)
+    digest = hashlib.sha256((DATA/'supplier-sources.json').read_bytes()).hexdigest()
+    for name, body in [('sales', sales), ('inbound', dict(day=DAY, manifest=digest, rows=rows))]:
+        (ROOT/'web'/(name+'.json')).write_text(json.dumps(body,separators=(',',':')))
+
+
 if __name__=='__main__':
-    destination=ROOT/'web/sales.json'
-    destination.write_text(json.dumps(build(),separators=(',',':')))
+    write_web()

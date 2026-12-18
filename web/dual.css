@@ -1,0 +1,84 @@
+/* ===== 双料路线决策区（仅限 .duo 命名空间，不触碰任何全局样式） ===== */
+
+/* 容器：限宽居中；字号偏小保持紧凑，字体栈兼容中英文；break-word 防长英文词溢出 */
+.duo{min-width:0;overflow-wrap:anywhere;
+  font:400 .82rem/1.5 system-ui,"PingFang SC","Microsoft YaHei",sans-serif}
+
+/* 区块标题：等宽字体 + 青色 + 字距，仪表风格；中文标题同样适用 */
+.duo-title{margin:0 0 .7rem;font:700 1.02rem/1.3 var(--rc-mono,ui-monospace,monospace);
+  letter-spacing:.08em;color:var(--rc-cyan,#3fd6e8)}
+
+/* 数据磁贴：auto-fit + min(100%,…) 让两栏在 390px 视口自动降为单栏，无需媒体查询；
+   子项 min-width:0 是防止输入框把网格撑破的关键 */
+.duo-grid{display:grid;gap:.6rem;
+  grid-template-columns:repeat(auto-fit,minmax(min(100%,13rem),1fr))}
+.duo-tile{min-width:0;padding:.65rem .8rem;border-radius:.45rem;
+  border:1px solid rgba(255,255,255,.14);border-left:3px solid var(--rc-cyan,#3fd6e8);
+  background:rgba(255,255,255,.04)}
+.duo-tile h3{margin:0 0 .45rem;font-size:.8rem;letter-spacing:.05em;color:rgba(255,255,255,.88)}
+.duo-number{font:700 1.5rem/1.1 var(--rc-mono,ui-monospace,monospace);color:var(--rc-cyan,#3fd6e8)}
+
+/* 输入字段：label 纵向排布并铺满单元格；输入框 16px 避免 iOS Safari 聚焦缩放页面；
+   color-scheme:dark 使 date/number 原生控件渲染为深色 */
+.duo-fields{display:grid;gap:.45rem .6rem;margin-top:.5rem;
+  grid-template-columns:repeat(auto-fit,minmax(min(100%,7rem),1fr))}
+.duo-fields label{display:flex;flex-direction:column;gap:.2rem;min-width:0;
+  font-size:.83rem;color:rgba(255,255,255,.6)}
+.duo-fields input{width:100%;min-width:0;box-sizing:border-box;padding:.3rem .45rem;
+  font:400 16px/1.3 var(--rc-mono,ui-monospace,monospace);color:#fff;
+  color-scheme:dark;background:rgba(255,255,255,.07);
+  border:1px solid rgba(255,255,255,.22);border-radius:.3rem}
+
+/* 到货明细折叠区：summary 可键盘操作；内部每行 p 用等宽字体紧凑排布 */
+details.duo-inbound{margin-top:.5rem;padding:.35rem .55rem;font-size:.75rem;
+  border:1px dashed rgba(255,255,255,.18);border-radius:.35rem}
+details.duo-inbound summary{cursor:pointer;color:var(--rc-cyan,#3fd6e8);letter-spacing:.04em}
+details.duo-inbound p{margin:.3rem 0 0;color:rgba(255,255,255,.75);
+  font-family:var(--rc-mono,ui-monospace,monospace)}
+
+/* 路线矩阵：多列自适应，窄屏自动收窄列数；strong 主文案、small 说明纵向堆叠 */
+.duo-routes{display:grid;gap:.5rem;margin:.75rem 0;
+  grid-template-columns:repeat(auto-fit,minmax(min(100%,15rem),1fr))}
+button.duo-route{display:flex;flex-direction:column;gap:.15rem;align-items:flex-start;
+  padding:.5rem .65rem;text-align:left;cursor:pointer;color:#fff;
+  border:1px solid rgba(255,255,255,.22);border-radius:.4rem;background:rgba(255,255,255,.05)}
+button.duo-route:hover{border-color:var(--rc-cyan,#3fd6e8)}
+button.duo-route strong{font-size:.82rem;line-height:1.25}
+button.duo-route small{font-size:.82rem;line-height:1.35;color:rgba(255,255,255,.78)}
+/* 已选路线：青底深字形成强反差，一眼可辨 */
+button.duo-route[aria-pressed="true"]{border-color:var(--rc-cyan,#3fd6e8);
+  background:var(--rc-cyan,#3fd6e8);color:#052530}
+button.duo-route[aria-pressed="true"] small{color:rgba(5,37,48,.75)}
+
+/* 操作按钮排：可换行，ghost 风格，悬停呼应主色 */
+.duo-actions{display:flex;flex-wrap:wrap;gap:.5rem}
+.duo-actions button{padding:.42rem .95rem;cursor:pointer;color:#fff;
+  font:600 .76rem/1 var(--rc-mono,ui-monospace,monospace);letter-spacing:.05em;
+  border:1px solid rgba(255,255,255,.3);border-radius:.35rem;background:transparent}
+.duo-actions button:hover{border-color:var(--rc-cyan,#3fd6e8);color:var(--rc-cyan,#3fd6e8)}
+
+/* 警告条：琥珀色在深底上可读，左色条强化注意力 */
+.duo-warning{margin:.75rem 0 0;padding:.5rem .7rem;font-size:.78rem;color:#ffd27a;
+  border-left:3px solid #ffb020;border-radius:.35rem;background:rgba(255,176,32,.12)}
+
+/* 说明文字：小号半透明白，磁贴内提示与区块级说明共用 */
+.duo-note{margin:.4rem 0 0;font-size:.83rem;line-height:1.45;color:rgba(255,255,255,.78)}
+
+/* 键盘可达：仅键盘焦点时显示青色焦点环，避免鼠标点击时出现闪烁 */
+.duo :is(button,summary,input,a):focus-visible{outline:2px solid var(--rc-cyan,#3fd6e8);outline-offset:2px}
+
+/* 基线、实收和所选暂缓单保持相邻，窄屏文字自然换行。 */
+.duo>.cv-row,.duo-grid,.duo-impact,.duo-inbound{margin-block:12px}
+.duo .cv-row strong,.duo .duo-impact>strong{color:var(--rc-cyan);font-size:1.12rem}
+.duo .duo-impact{padding:12px;background:#0a1b2a;border-radius:8px}
+.duo details summary{cursor:pointer;color:#a8d7ff}
+.duo .duo-inbound p,.duo-brief{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.65}
+.duo .duo-fields input,.duo .duo-fields select{width:100%;min-width:0}
+.duo .duo-fields label{color:#cad6e5}
+.duo .duo-route{min-width:0}
+.duo .duo-route strong{font-size:1rem}
+.duo .duo-route[aria-pressed=true]{background:var(--rc-cyan);color:#062335}
+.duo .duo-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media(max-width:860px){.duo .duo-grid{grid-template-columns:minmax(0,1fr)}}
+.cv .duo button.duo-route[aria-pressed=true] strong{color:#062335}
+.duo .duo-route strong,.duo .duo-route small{overflow-wrap:anywhere}
