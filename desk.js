@@ -1,7 +1,7 @@
 // 多单救援决策台。演练输入和官方销售快照隔离，任何试算都不会调用库存过账。
 (() => {
   'use strict';
-  BasketI18n.add({'Decision desk':'决策台'});
+  BasketI18n.add({'Decision desk':'决策台','Kit coverage':'齐套试算'});
   const D=window.RescueRules;
   const L=(en,zh)=>BasketI18n.lang==='zh-CN'?zh:en;
   const list=ids=>ids.join(' · ')||'—';
@@ -310,7 +310,9 @@
       const summary=stats(stat(L('Due lines','到期行数'),sales.totals[0]),stat(L('Due orders','到期订单'),sales.totals[1]),
         stat(L('Due · open','到期欠发'),sales.totals[2],'bad'),stat(L('Exceptions','异常'),sales.issues.length));
       summary.id='sales-summary';
-      out.replaceChildren(summary,note(L('Requested ship date · ','按客户要求发运日 · ')+sales.day+' · SCO '+sales.source.slice(0,10)),
+      const coverage=h('a','btn',L('Check whole-order coverage →','查看整单齐套试算 →'));
+      coverage.id='sales-coverage';coverage.href='#/rescue?view=coverage';
+      out.replaceChildren(coverage,summary,note(L('Requested ship date · ','按客户要求发运日 · ')+sales.day+' · SCO '+sales.source.slice(0,10)),
         bar(field(L('Status','状态'),f),field(L('Store / order / SKU','门店 / 订单 / SKU'),q),btn('find-sales',L('Search','搜索'),()=>{s.query=q.value.trim();s.page=0;render()})));
       if(s.filter==='issues'){
         out.append(note(L('Exceptions · ','异常记录 · ')+sales.issues.length));
@@ -339,8 +341,8 @@
           for(const [ref,id,date,n] of row.history) item.append(note([date,'× '+n,id,ref].join(' · ')));
           item.append(note('BOM · '+list(Object.entries(sales.bom[row.sku]||{}).map(([k,n])=>k+' × '+n+' / '+(sales.stock[k]??'—')))));
         }
-        item.append(note(L('BOM per basket / eligible stock. Kit availability and purchase assignment unverified.',
-          '每篮用量 / 合格库存。齐套能力和采购归因待核实。')));
+        item.append(note(L('BOM per basket / eligible stock. See Kit coverage for shared stock. Purchase assignment unverified.',
+          '每篮用量 / 合格库存。共享库存请查看齐套试算，采购归因待核实。')));
         area.append(item);
       }
     }
@@ -421,6 +423,8 @@
     }
     function shift(){
       const items=tasks(),sheet=h('article','dd-sheet');
+      const coverage=h('a','btn',model.coverageReview?L('Review queue →','复核交接队列 →'):L('Check whole-order coverage →','查看整单齐套试算 →'));
+      coverage.href='#/rescue?view=coverage';body.append(coverage);
       // 数据范围变化时将新纳入的域作为基线，不能把首次加载误判为新增或解除。
       const prior=s.baseline?.filter(x=>x.tab!=='sales'||sales);
       if(prior&&sales&&!s.hadSales)prior.push(...items.filter(x=>x.tab==='sales'));

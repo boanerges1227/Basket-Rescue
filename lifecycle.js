@@ -207,10 +207,10 @@
             headers:{'Content-Type':'application/json','X-Basket-Rescue':'dispatch'},body:JSON.stringify(payload)});
           const result = await answer.json();
           if (!answer.ok || result.error) throw Error(result.error || 'Action not accepted.');
-          await render();
-          root.dispatchEvent(new CustomEvent('basket-lifecycle-updated',{bubbles:true,detail:{order}}));
-        } catch (err) { status.textContent = err.message; }
-        finally { button.disabled = false; }
+          // 指挥台只刷新一次，避免提前显示的新表单被下一次队列刷新覆盖。
+          const updated=new CustomEvent('basket-lifecycle-updated',{bubbles:true,cancelable:true,detail:{order}});
+          if (root.dispatchEvent(updated)) await render();
+        } catch (err) { status.textContent = err.message; button.disabled = false; }
       };
     }
     try { await render(); } catch (err) { if (root.lifecycleToken === token) root.replaceChildren(tag('p',err.message)); }

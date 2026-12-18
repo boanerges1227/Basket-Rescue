@@ -209,9 +209,11 @@
   window.renderRescue = async function renderRescue(host,model,decisionId,query) {
     const root = el('section',null,'rc-console res-screen');
     host.replaceChildren(root);
+    // 官方快照独立于 BR14 预算和执行状态，履约演练清空后仍能试算。
+    if (!decisionId && query.get('view')==='coverage') return window.showCoverage(root,model);
     const heading = el('div',null,'rc-heading'), title = el('div');
     title.append(el('h1',decisionId ? 'Saved rescue decision' : 'Multi-order rescue'));
-    heading.append(title,link('Command center','#/command'));
+    heading.append(title,link('Kit coverage','#/rescue?view=coverage'),link('Command center','#/command'));
     const form = el('form',null,'res-controls');
     const budget = el('input'), pin = el('select');
     budget.type = 'number'; budget.min = '0'; budget.max = '999999999'; budget.step = '1'; budget.placeholder = 'No limit';
