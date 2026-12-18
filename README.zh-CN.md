@@ -1,14 +1,24 @@
 # Basket Rescue｜节日礼篮交付调度台
 
-**Basket Rescue 1.7.0** · [决策台使用与本地验收](docs/decision-desk.md) · [已发布的 v1.7.0 及校验文件](https://github.com/boanerges1227/Basket-Rescue/releases/tag/v1.7.0)。
+## ⭐ 项目亮点｜补 5 包，多配齐 4 单，原有 104 单全部保留
 
-[English](README.md) · 简体中文 · [YouTube 演示（英文字幕，3 分 17 秒）](https://youtu.be/nSJodJRw3bY)
+在 CrunchCo 12 月 11 日的 **113 张待发订单**中，两种方案都能配齐 **108 单**。方案 B 只用现货，但会挤掉原排单中的 **3 单**。方案 C 补进 **5 包拐杖糖**，就能在保住原有 **104 单**的同时再配齐 **4 单**。
+
+> **[▶ 免登录在线试算](https://boanerges1227.github.io/Basket-Rescue/#/rescue?view=coverage)** · 填入承诺 **5 包**、合格实收 **3 包**，当前可配齐 **107 单**，剩余 **2 包**到货后预计可配齐 **108 单**。
+
+- **中英文离线问答。** 试着问“B 方案挤掉哪些订单”，直接查看受影响的订单。
+- **逐单追溯。** 对比哪些门店的订单新增或被挤掉，查看拣货批次和效期不合格的原因，导出 JSON 凭据。
+- **在 InterSystems SCO 中跟进。** 在本地操作员会话中认领工单、登记分次收货、交班，由主管复核结案。
+
+**Basket Rescue 1.7.0** · [English](README.md) · 简体中文 · [参赛加分表](https://github.com/boanerges1227/Basket-Rescue#bonus-table) · [v1.7.0 安装包及校验文件](https://github.com/boanerges1227/Basket-Rescue/releases/tag/v1.7.0) · [决策台使用与本地验收](docs/decision-desk.md)
+
+[YouTube 演示（英文字幕，3 分 17 秒，v1.5.0 预览版）](https://youtu.be/nSJodJRw3bY)
 
 ## 保留原来的 104 单，再配齐 4 单，需要多少拐杖糖？
 
-可直接[在线试算](https://boanerges1227.github.io/Basket-Rescue/#/rescue?view=coverage)，或在独立环境运行 `./start.sh`，打开[整单齐套试算](http://127.0.0.1:52873/basket-rescue/#/rescue?view=coverage)，也可以从销售对账进入。12 月 11 日的 CrunchCo 快照有 113 张欠发订单。全部齐套要补 16 包，保留原排单并达到 108 单只需补 **5 包**。
+在独立环境运行 `./start.sh`，打开[整单齐套试算](http://127.0.0.1:52873/basket-rescue/#/rescue?view=coverage)，也可以从销售对账进入。将目标设为 **108 单**，最多改排 **0 单**。新增的 4 单分别需要 1、1、1、2 包，合计 5 包。如果要配齐全部 113 单，则需补 16 包。
 
-将承诺数量设为 5，模拟收货量设为 3。按合格实收只能齐套 107 单，达标还差 2 包。点击「查看实收方案」检查具体订单，展开明细查看各批次扣量。可以导出 JSON 凭据，或按[操作员说明](docs/decision-desk.md#coverage)进入独立的 SCO 复核与交班会话。
+点击「查看实收方案」检查哪些订单已经备齐物料。只有合格实收才计入当前可齐套量。按[操作员说明](docs/decision-desk.md#coverage)可进入独立的 SCO 复核与交班会话。
 
 **Basket Rescue** 可以从一条采购 ETA 变更追到受影响的销售订单。从指挥台或采购预测打开「多单联动救援」，设置运费上限或必保订单，对照两种策略如何分配同一批库存。展开订单可以查看缺口、预计齐套时间以及与哪些订单争用货源。[本地验收记录](docs/acceptance-1.4.md)
 

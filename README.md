@@ -1,14 +1,24 @@
 # Basket Rescue
 
-**Basket Rescue 1.7.0** · [Decision desk and local checks](https://github.com/boanerges1227/Basket-Rescue/blob/v1.7.0/docs/decision-desk.md) · [Published v1.7.0 and checksums](https://github.com/boanerges1227/Basket-Rescue/releases/tag/v1.7.0).
+## ⭐ Highlights · 104 → 108 orders, zero displaced
 
-English · [简体中文](README.zh-CN.md) · [Try kit coverage](https://boanerges1227.github.io/Basket-Rescue/#/rescue?view=coverage) · [Bonus Table](https://github.com/boanerges1227/Basket-Rescue#bonus-table) · [Watch the demo on YouTube (3:17, English captions, v1.5.0 preview)](https://youtu.be/nSJodJRw3bY) · [Download MP4](https://github.com/boanerges1227/Basket-Rescue/releases/download/ipm-v1.5.0/holiday-rush-walkthrough-v1.5.0.mp4)
+Two plans can fill **108 of 113 holiday orders** in the December 11 CrunchCo sample. Plan B uses stock on hand but drops **3** orders from the original schedule. Plan C adds **5 packs of candy canes**, keeps **all 104** scheduled orders and fills **4 more**.
+
+> **[▶ Try the read-only demo](https://boanerges1227.github.io/Basket-Rescue/#/rescue?view=coverage)** · No login required. Enter **5** promised and **3** received. See **107** orders ready to pack now and **108** if the remaining **2** packs arrive.
+
+- **Ask offline in English or Chinese.** Try “Which orders does plan B displace?” and open the affected orders.
+- **Trace each order.** Compare which customers gain or lose an order, inspect lot picks and expiry exclusions, and export the evidence as JSON.
+- **Follow up in InterSystems SCO.** In a local operator session, claim the issue, record partial receipts and hand it over for supervisor review.
+
+**Basket Rescue 1.7.0** · English · [简体中文](README.zh-CN.md) · [Bonus Table](https://github.com/boanerges1227/Basket-Rescue#bonus-table) · [v1.7.0 package and checksums](https://github.com/boanerges1227/Basket-Rescue/releases/tag/v1.7.0) · [Decision desk and local checks](https://github.com/boanerges1227/Basket-Rescue/blob/v1.7.0/docs/decision-desk.md)
+
+[Watch the demo on YouTube (3:17, English captions, v1.5.0 preview)](https://youtu.be/nSJodJRw3bY) · [Download MP4](https://github.com/boanerges1227/Basket-Rescue/releases/download/ipm-v1.5.0/holiday-rush-walkthrough-v1.5.0.mp4)
 
 ## Can we cover 108 orders without displacing any of the first 104?
 
-[Try the read-only demo](https://boanerges1227.github.io/Basket-Rescue/#/rescue?view=coverage) or run `./start.sh` in a fresh project and open [Kit coverage](http://127.0.0.1:52873/basket-rescue/#/rescue?view=coverage) or select **Sales → Check whole-order coverage**. The December 11 CrunchCo snapshot has 113 open orders. Covering all 113 needs 16 extra packs of candy canes. Keeping the original 104 and covering four more needs just **5 packs**.
+Run `./start.sh` in a fresh project and open [Kit coverage](http://127.0.0.1:52873/basket-rescue/#/rescue?view=coverage) or select **Sales → Check whole-order coverage**. Keep the target at **108** and set **Max displaced** to **0**. The next four orders need 1 + 1 + 1 + 2 packs. Covering all 113 requires 16 extra packs.
 
-Set promised units to 5 and receipt units to 3. The receipt plan covers 107 orders. Inspect the remaining two packs, open the evidence for a specific order, or export the full plan. A promise only changes the projection. The [operator guide](https://github.com/boanerges1227/Basket-Rescue/blob/v1.7.0/docs/decision-desk.md#coverage) covers native SCO review and handover.
+Select **Inspect receipt plan** to see which orders have the stock they need. Only accepted receipts count toward current coverage. The [operator guide](https://github.com/boanerges1227/Basket-Rescue/blob/v1.7.0/docs/decision-desk.md#coverage) covers native SCO review and handover.
 
 **Basket Rescue** traces a purchase ETA revision to the sales orders that need the delayed component. Open **Multi-order rescue** from the command center or forecast, set a freight limit or protect an order, then compare how both strategies allocate the same stock. Expand an order to see what it can use and which other orders compete for it. [Local acceptance](docs/acceptance-1.4.md)
 
