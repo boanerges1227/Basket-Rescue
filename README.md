@@ -1,12 +1,18 @@
 # Basket Rescue
 
-**[New in 1.8 · Cover 164 orders without a new gingerbread delivery](https://github.com/boanerges1227/Basket-Rescue/blob/v1.8.0/docs/dual-coverage.md)** · [Download v1.8.0](https://github.com/boanerges1227/Basket-Rescue/releases/tag/v1.8.0)
+## ⭐ New in 1.8.0 · Can we fill 164 orders without a gingerbread delivery?
 
-## ⭐ Highlights · 104 → 108 orders, zero displaced
+[Open the read-only demo](https://boanerges1227.github.io/Basket-Rescue/#/rescue?view=coverage) and select **Dec 16 · Two shortages**. With 74 packs of candy canes and one gingerbread unit received, 163 orders are ready. Either one more pack or one more gingerbread unit reaches 164 while keeping all 128 scheduled orders. Even if no gingerbread arrives, 75 packs suffice. Switch routes to see which order waits.
+
+Check the nine overdue shipment lines first. The two-part view is read-only. Export a BR18 review file or a bilingual handover.
+
+[Two-part walkthrough](https://github.com/boanerges1227/Basket-Rescue/blob/v1.8.0/docs/dual-coverage.md) · [Download v1.8.0](https://github.com/boanerges1227/Basket-Rescue/releases/tag/v1.8.0)
+
+## December 11 · 104 → 108 orders, zero displaced
 
 Two plans can fill **108 of 113 holiday orders** in the December 11 CrunchCo sample. Plan B uses stock on hand but drops **3** orders from the original schedule. Plan C adds **5 packs of candy canes**, keeps **all 104** scheduled orders and fills **4 more**.
 
-> **[▶ Try the v1.7 read-only demo](https://boanerges1227.github.io/Basket-Rescue/#/rescue?view=coverage)** · No login required. Enter **5** promised and **3** received. See **107** orders ready to pack now and **108** if the remaining **2** packs arrive.
+> **[▶ Try the read-only demo](https://boanerges1227.github.io/Basket-Rescue/#/rescue?view=coverage)** · No login required. Enter **5** promised and **3** received. See **107** orders ready to pack now and **108** if the remaining **2** packs arrive.
 
 - **Ask offline in English or Chinese.** Try “Which orders does plan B displace?” and open the affected orders.
 - **Trace each order.** Compare which customers gain or lose an order, inspect lot picks and expiry exclusions, and export the evidence as JSON.
@@ -15,12 +21,6 @@ Two plans can fill **108 of 113 holiday orders** in the December 11 CrunchCo sam
 **Basket Rescue 1.8.0** · English · [简体中文](README.zh-CN.md) · [Bonus Table](https://github.com/boanerges1227/Basket-Rescue#bonus-table) · [v1.8.0 package and checksums](https://github.com/boanerges1227/Basket-Rescue/releases/tag/v1.8.0) · [Decision desk and local checks](https://github.com/boanerges1227/Basket-Rescue/blob/v1.8.0/docs/decision-desk.md)
 
 [Watch the demo on YouTube (3:17, English captions, v1.5.0 preview)](https://youtu.be/nSJodJRw3bY) · [Download MP4](https://github.com/boanerges1227/Basket-Rescue/releases/download/ipm-v1.5.0/holiday-rush-walkthrough-v1.5.0.mp4)
-
-## Can we cover 164 orders without the gingerbread delivery?
-
-Open [Kit coverage](http://127.0.0.1:52873/basket-rescue/#/rescue?view=coverage) and choose **Dec 16 · Two shortages**. Keep all 128 baseline orders. With 74 packs of candy canes and one gingerbread unit received, 163 orders are ready. Either one more pack or one more gingerbread unit reaches 164. Even with zero new gingerbread, 75 packs suffice. Compare the deferred orders and lots before deciding.
-
-Check the nine overdue shipment lines first. The two-part view is read-only. Export a BR18 review file or a bilingual handover. [Walkthrough and independent checks](https://github.com/boanerges1227/Basket-Rescue/blob/v1.8.0/docs/dual-coverage.md)
 
 ## Can we cover 108 orders without displacing any of the first 104?
 
@@ -143,11 +143,11 @@ Look for `BR_IPM_DEMO_OK` and two `PASS` lines before posting any orders. In the
 
 ## Bonus Table
 
-A plus sign marks a claim for organizer review under the [Holiday Rush rules](https://community.intersystems.com/post/technology-bonuses-intersystems-programming-contest-holiday-rush-supply-chain). Historical dataset, Python and Docker evidence below refers to v1.4.0. The IPM package is v1.8.0. The online replay shows v1.7.0. The API explorer and Tableau workbook are served with the replay. The video shows the v1.5.0 preview. [Review every claim, choose the matching version and verify artifact checksums](https://github.com/boanerges1227/Basket-Rescue/blob/v1.8.0/docs/contest-evidence.md).
+A plus sign marks a claim for organizer review under the [Holiday Rush rules](https://community.intersystems.com/post/technology-bonuses-intersystems-programming-contest-holiday-rush-supply-chain). Historical dataset, Python and Docker evidence below refers to v1.4.0. The IPM package and online replay use v1.8.0. The API explorer and Tableau workbook are served with the replay. The video shows the v1.5.0 preview. [Review every claim, choose the matching version and verify artifact checksums](https://github.com/boanerges1227/Basket-Rescue/blob/main/docs/contest-evidence.md).
 
 | Bonus Title | Proof | Added |
 |---|---|---|
-| Build Your Own Dataset | [Custom purchase delay and order assignments](https://github.com/boanerges1227/Basket-Rescue/blob/v1.4.0/data/rescue-impact.json) · [SCO sample loader](https://github.com/boanerges1227/Basket-Rescue/blob/v1.4.0/src/RescueImpact.cls). In Multi-order rescue, compare how ten units cover BR14-A or BR14-B and BR14-C for the same CNY 20. Protect BR14-A and compare again. [Native verification](https://github.com/boanerges1227/Basket-Rescue/blob/v1.8.0/docs/contest-evidence.md#december-17-verification). | + |
+| Build Your Own Dataset | [Custom purchase delay and order assignments](https://github.com/boanerges1227/Basket-Rescue/blob/v1.4.0/data/rescue-impact.json) · [SCO sample loader](https://github.com/boanerges1227/Basket-Rescue/blob/v1.4.0/src/RescueImpact.cls). In Multi-order rescue, compare how ten units cover BR14-A or BR14-B and BR14-C for the same CNY 20. Protect BR14-A and compare again. [Native verification](https://github.com/boanerges1227/Basket-Rescue/blob/main/docs/contest-evidence.md#december-17-verification). | + |
 | Business Intelligence Visualization | [Tableau packaged workbook](https://boanerges1227.github.io/Basket-Rescue/BasketRescue.twbx) · [Review and acceptance](https://github.com/boanerges1227/Basket-Rescue/blob/main/docs/contest-review.md#tableau-supplier-review). Open in Tableau Reader on Mac. Compare supplier outcomes, then filter Follow up to SUP-0003 and outstanding: eight purchase orders to chase. Native Reader interaction verified on December 17. | + |
 | Embedded Python | [BuildFacts in IRIS](https://github.com/boanerges1227/Basket-Rescue/blob/v1.4.0/src/SupplierImport.cls#L113) joins purchase orders, lines, shipments and receipts. After `./start.sh`, run [`./tests/supplier.sh`](https://github.com/boanerges1227/Basket-Rescue/blob/v1.4.0/tests/supplier.sh) or open Supplier performance. Expect 1,006 of 1,267 due orders on time and in full. | + |
 | Docker Container Usage | Run [`./start.sh`](https://github.com/boanerges1227/Basket-Rescue/blob/v1.4.0/start.sh) with [Docker Compose](https://github.com/boanerges1227/Basket-Rescue/blob/v1.4.0/compose.yaml). Follow the [warehouse walkthrough](https://github.com/boanerges1227/Basket-Rescue#five-minute-warehouse-walkthrough) to see why 70 units of PART004 fail the shelf-life rule and the next 93 qualify. | + |
@@ -158,7 +158,7 @@ A plus sign marks a claim for organizer review under the [Holiday Rush rules](ht
 | Complete the Survey | Submitted the [SCO participant questionnaire](https://forms.cloud.microsoft/r/AGuRKF5Jpn) on December 17, 2026. Microsoft Forms confirmed submission. Organizers can match the response by the [Basket Rescue project URL](https://openexchange.intersystems.com/package/Basket-Rescue) in question 11. | + |
 | First Article on Developer Community | [Which Supplier Gets the First Call? A Look at 1,510 Purchase Orders](https://community.intersystems.com/post/which-supplier-gets-first-call-look-1510-purchase-orders). Published on Developer Community. Uses SCO purchase orders and receipts to explain on-time, in-full measurement, split deliveries and a supplier follow-up queue, with Embedded Python, SQL and application screenshots. | + |
 | Second Article on Developer Community | [Chinese translation of the supplier follow-up article](https://cn.community.intersystems.com/post/%E5%93%AA%E4%B8%AA%E4%BE%9B%E5%BA%94%E5%95%86%E5%85%88%E6%8E%A5%E5%88%B0%E7%94%B5%E8%AF%9D%EF%BC%9F%E6%9F%A5%E7%9C%8B1510%E4%BB%BD%E9%87%87%E8%B4%AD%E8%AE%A2%E5%8D%95). Chinese translation of the first article, covering SCO supplier performance, split deliveries and follow-up priorities. | + |
-| Video | [Watch Sam’s morning shift on YouTube (3:17, English captions)](https://youtu.be/nSJodJRw3bY) · [Download MP4](https://github.com/boanerges1227/Basket-Rescue/releases/download/ipm-v1.5.0/holiday-rush-walkthrough-v1.5.0.mp4) · [v1.5.0 preview package](https://github.com/boanerges1227/Basket-Rescue/releases/tag/ipm-v1.5.0). Sam checks a delayed delivery and usable stock, compares three orders competing for ten units and follows the decision to a customer receipt. [Timestamped walkthrough](https://github.com/boanerges1227/Basket-Rescue/blob/v1.8.0/docs/contest-evidence.md#video-navigation). | + |
+| Video | [Watch Sam’s morning shift on YouTube (3:17, English captions)](https://youtu.be/nSJodJRw3bY) · [Download MP4](https://github.com/boanerges1227/Basket-Rescue/releases/download/ipm-v1.5.0/holiday-rush-walkthrough-v1.5.0.mp4) · [v1.5.0 preview package](https://github.com/boanerges1227/Basket-Rescue/releases/tag/ipm-v1.5.0). Sam checks a delayed delivery and usable stock, compares three orders competing for ten units and follows the decision to a customer receipt. [Timestamped walkthrough](https://github.com/boanerges1227/Basket-Rescue/blob/main/docs/contest-evidence.md#video-navigation). | + |
 
 ## Run the first order
 
